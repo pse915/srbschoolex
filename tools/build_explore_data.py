@@ -519,6 +519,7 @@ def build():
     add_english(data, layout)
     # ---------- write ----------
     write(OUT / 'data' / 'places.json', data)
+    write(OUT / 'data' / 'layout.json', layout)        # 수정 모드가 읽는 현재 배치 (선생님 수정 반영)
     mdir = OUT / 'data' / 'maps'
     if mdir.exists():
         for p in mdir.glob('*.json'):

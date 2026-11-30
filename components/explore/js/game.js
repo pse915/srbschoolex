@@ -13,6 +13,7 @@
     buildAvatars(); buildSeasons();
     U.onSeason = function () { E.seasonChanged(); MV.redraw(); markSeason(); SRB.TF.redraw(); };
     SRB.TF.init();
+    U.$('btnAdmin').onclick = function (e) { if (e) e.stopPropagation(); SRB.ED.login(); };
     U.$('btnStart').onclick = G.start;
     U.$('btnTitleMap').onclick = function () { openMap(true); };
     U.$('titlePlay').onclick = function (e) {   // the rest of the left half also starts (buttons inside handle themselves)
@@ -39,6 +40,7 @@
   G.idle = { last: Date.now(), ms: 120000 };
   function checkIdle() {
     if (Date.now() - G.idle.last < G.idle.ms) return;
+    if (SRB.ED && SRB.ED.open) return;                 // 선생님이 수정 중일 때는 처음 화면으로 돌리지 않음
     G.idle.last = Date.now();
     if (MV.lang !== 'ko') MV.setLang('ko');            // next visitor starts in Korean
     if (MV.open && MV.standalone) { if (MV.tab !== 0) MV.setTab(0); return; }

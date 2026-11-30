@@ -117,9 +117,10 @@
     var repo = U.el('input', { type: 'text', autocomplete: 'off', placeholder: '저장소 (예: pse915/srbschoolex-records)', 'aria-label': '저장소' }); repo.value = c.repo || '';
     var token = U.el('input', { type: 'password', autocomplete: 'off', placeholder: c.token ? '열쇠 저장됨 — 바꿀 때만 입력' : 'GitHub 열쇠(토큰)', 'aria-label': 'GitHub 토큰' });
     var branch = U.el('input', { type: 'text', autocomplete: 'off', placeholder: '브랜치 (비우면 기본 브랜치)', 'aria-label': '브랜치' }); branch.value = c.branch || '';
+    var lrepo = U.el('input', { type: 'text', autocomplete: 'off', placeholder: '수정 모드 저장소 (비우면 pse915/srbschoolex)', 'aria-label': '수정 모드 저장소' }); lrepo.value = c.layoutRepo || '';
     var pin = U.el('input', { type: 'password', inputmode: 'numeric', maxlength: '12', placeholder: c.pin ? 'PIN 저장됨 — 바꿀 때만 입력' : '선생님 PIN (선택, 이 화면 잠금)', 'aria-label': '선생님 PIN' });
     var msg = U.el('p', { 'class': 'prize-msg' });
-    [['저장소', repo], ['열쇠', token], ['브랜치', branch], ['PIN', pin]].forEach(function (r) { w.appendChild(U.el('label', null, r[0])); w.appendChild(r[1]); });
+    [['기록 저장소', repo], ['열쇠', token], ['브랜치', branch], ['관리자 수정 모드 저장소', lrepo], ['PIN', pin]].forEach(function (r) { w.appendChild(U.el('label', null, r[0])); w.appendChild(r[1]); });
     var pending = log.filter(function (e) { return !e.sent; }).length;
     w.appendChild(U.el('p', { 'class': 'muted' }, '이 기기의 완료 기록 ' + log.length + '건 (보내지 못한 기록 ' + pending + '건)'));
     var list = U.el('ol', { 'class': 'prize-list' });
@@ -131,6 +132,7 @@
       var n = P.config();
       n.repo = (repo.value || '').replace(/^\s+|\s+$/g, '').replace(/^https?:\/\/github\.com\//, '').replace(/\/+$/, '');
       n.branch = (branch.value || '').replace(/^\s+|\s+$/g, '');
+      n.layoutRepo = (lrepo.value || '').replace(/^\s+|\s+$/g, '').replace(/^https?:\/\/github\.com\//, '').replace(/\/+$/, '');
       if (token.value) n.token = token.value.replace(/\s+/g, '');
       if (pin.value) n.pin = hash(pin.value);
       put(CFG, n); token.value = ''; pin.value = '';

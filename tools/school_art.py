@@ -878,8 +878,29 @@ WING_RANGE = {'main': (D, L1), 'west': (D, D + L2)}
 CORR_MID = OUTER_W + CORR_W / 2
 
 
+EDITS_PATH = ROOT / 'data' / 'layout-edits.json'   # 선생님 수정 모드가 저장하는 파일 (층별 줄 목록을 통째로 바꿈)
+
+
+def apply_edits(layout, edits):
+    """edits = {"saved": "...", "floors": {"2": {"main": {"inner": [...], "outer": [...]}, "west": {...}}}}"""
+    for fl in layout['floors']:
+        e = (edits.get('floors') or {}).get(str(fl['floor']))
+        if not e:
+            continue
+        for wing in ('west', 'main'):
+            for side in ('inner', 'outer'):
+                items = (e.get(wing) or {}).get(side)
+                if isinstance(items, list):
+                    fl[wing][side] = items
+    layout['edits_saved'] = edits.get('saved', '')
+    return layout
+
+
 def load_layout(path=None):
-    return json.loads(Path(path or LAYOUT_PATH).read_text(encoding='utf-8'))
+    layout = json.loads(Path(path or LAYOUT_PATH).read_text(encoding='utf-8'))
+    if path is None and EDITS_PATH.exists():
+        apply_edits(layout, json.loads(EDITS_PATH.read_text(encoding='utf-8')))
+    return layout
 
 
 def _band_rect(wing, side, a, b):
@@ -1245,7 +1266,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description='서라벌여중 코드 픽셀아트 (학교 외관·폐허·대기화면·층 평면도)')
     ap.add_argument('--out', default=str(ROOT / 'components' / 'rpg_game' / 'assets'))
     ap.add_argument('--only', default='all', choices=['sprite', 'ruin', 'hero', 'props', 'plans', 'explore', 'all'])
-    ap.add_argument('--layout', default=str(LAYOUT_PATH))
+    ap.add_argument('--layout', default=None)   # None: data/school_layout.json + data/layout-edits.json
     args = ap.parse_args(argv)
     out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
     want = lambda k: args.only in (k, 'all')

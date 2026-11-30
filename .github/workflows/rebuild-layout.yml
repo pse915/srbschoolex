@@ -1,0 +1,46 @@
+# 선생님 관리자 수정 모드가 data/layout-edits.json 을 저장하면 평면도·지도·게임 맵을 다시 만들어 커밋합니다.
+# 맵 검사(check_maps)가 실패하면 커밋하지 않습니다(학생 화면은 이전 상태 그대로).
+name: rebuild-layout
+on:
+  push:
+    branches: [main]
+    paths: ['data/layout-edits.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: rebuild-layout
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install "Pillow>=10,<13" numpy
+      - name: 지도·맵 다시 만들기
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python tools/school_art.py --out components/rpg_game/assets --only all
+          python build_world.py
+          python tools/build_explore_data.py
+          python tools/asset_manifest.py
+          python tools/check_maps.py
+      - name: 커밋
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A components data
+          if git diff --cached --quiet; then echo "바뀐 것 없음"; exit 0; fi
+          git commit -m "관리자 수정 모드 반영: 지도·게임 맵 다시 만들기"
+          git push
+      - name: GitHub Pages 다시 배포 요청
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json"             "https://api.github.com/repos/${{ github.repository }}/pages/builds" || true

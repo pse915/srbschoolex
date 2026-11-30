@@ -1,0 +1,399 @@
+/* 서라벌 탐방 — 선생님 관리자 수정 모드 (1~4층 실 이름·위치·크기).
+   처음 화면 [관리자] → 비밀번호(학생 기록용 비공개 저장소의 admin.json과 비교) → 수정 화면.
+   저장하면 data/layout-edits.json을 공개 저장소(srbschoolex)에 커밋하고, GitHub Actions가 지도·게임 맵을 다시 만든다.
+   Plain ES5 + pointer events (same touch style as the game) for the Flip2 built-in browser. */
+(function () {
+  'use strict';
+  var U = SRB.U, ED = { open: false };
+  var ROWS = [
+    { wing: 'main', side: 'inner', name: '본관 · 운동장 쪽', hint: '꺾임부 → 동쪽 끝' },
+    { wing: 'main', side: 'outer', name: '본관 · 바깥쪽', hint: '꺾임부 → 동쪽 끝' },
+    { wing: 'west', side: 'inner', name: '서쪽 동 · 운동장 쪽', hint: '꺾임부 → 남쪽 끝' },
+    { wing: 'west', side: 'outer', name: '서쪽 동 · 바깥쪽', hint: '꺾임부 → 남쪽 끝' }
+  ];
+  var CAT_COLOR = { classroom: '#eed6b2', office: '#c0d2e6', special: '#cce0ba', care: '#f0cec8', service: '#cecac4', restroom: '#b0c4cc', lobby: '#dad8d2' };
+  var layout = null, floors = null, floor = 1, sel = null, undo = [], redo = [], changes = 0, root = null, savedStamp = '';
+
+  // short message in the footer (the game toast lives on the hidden game screen)
+  var sayT = 0;
+  function say(t) { var s = U.$('edStatus'); if (!s) return; s.textContent = t; s.className = 'ed-status bad'; clearTimeout(sayT); sayT = setTimeout(status, 2600); }
+
+  /* ---------- GitHub ---------- */
+  function api(method, repo, path, token, body) {
+    return new Promise(function (ok, fail) {
+      var x = new XMLHttpRequest();
+      x.open(method, 'https://api.github.com/repos/' + repo + '/contents/' + path + (method === 'GET' ? '?t=' + Date.now() : ''));
+      x.setRequestHeader('Accept', 'application/vnd.github+json');
+      x.setRequestHeader('Authorization', 'Bearer ' + token);
+      if (body) x.setRequestHeader('Content-Type', 'application/json');
+      x.timeout = 20000;
+      x.onload = function () {
+        var j = null; try { j = JSON.parse(x.responseText); } catch (e) {}
+        if (x.status >= 200 && x.status < 300) ok(j); else { var er = new Error('GitHub ' + x.status); er.status = x.status; fail(er); }
+      };
+      x.onerror = function () { fail(new Error('인터넷 연결 안 됨')); };
+      x.ontimeout = function () { fail(new Error('시간 초과')); };
+      x.send(body ? JSON.stringify(body) : null);
+    });
+  }
+  function unb64(s) { return decodeURIComponent(escape(atob(String(s).replace(/\s/g, '')))); }
+  function b64(s) { return btoa(unescape(encodeURIComponent(s))); }
+  function cfg() { return SRB.P.config(); }
+  function layoutRepo() { var c = cfg(); return { repo: c.layoutRepo || 'pse915/srbschoolex', branch: c.layoutBranch || 'main' }; }
+  function sha256(s) {
+    if (!(window.crypto && crypto.subtle && window.TextEncoder)) return Promise.resolve('');
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function (b) {
+      var a = new Uint8Array(b), h = ''; for (var i = 0; i < a.length; i++) h += (a[i] < 16 ? '0' : '') + a[i].toString(16); return h;
+    });
+  }
+
+  /* ---------- 들어가기: 비밀번호 ---------- */
+  ED.login = function () {
+    var c = cfg();
+    if (!c.repo || !c.token) {
+      U.modal('관리자', '이 기기에는 아직 GitHub 열쇠가 없어요. 주소 끝에 ?setup 을 붙여 선생님 설정을 먼저 해 주세요.', [{ label: '닫기' }]);
+      return;
+    }
+    var w = U.el('div', { 'class': 'prize-form' });
+    var pw = U.el('input', { type: 'password', autocomplete: 'off', placeholder: '관리자 비밀번호', 'aria-label': '관리자 비밀번호' });
+    var msg = U.el('p', { 'class': 'prize-msg' });
+    w.appendChild(U.el('p', null, '1~4층 실 이름·위치·크기를 고치는 선생님 화면이에요.'));
+    w.appendChild(pw); w.appendChild(msg);
+    function go() {
+      var v = pw.value; if (!v) { msg.textContent = '비밀번호를 넣어 주세요.'; return; }
+      msg.textContent = '확인하는 중…';
+      api('GET', c.repo, 'admin.json', c.token).then(function (f) {
+        var a = JSON.parse(unb64(f.content));
+        return sha256(v).then(function (h) {
+          var good = (a.password && a.password === v) || (a.password_sha256 && h && a.password_sha256.toLowerCase() === h);
+          if (!good) { msg.textContent = '비밀번호가 맞지 않아요.'; pw.value = ''; return; }
+          U.closeModal(); ED.show();
+        });
+      }).then(null, function (e) {
+        msg.textContent = e.status === 404 ? '기록 저장소(' + c.repo + ')에 admin.json 파일이 없어요. 설명서(docs/EDITOR-GUIDE.md)를 보세요.'
+          : '확인 실패: ' + e.message;
+      });
+    }
+    pw.onkeydown = function (e) { if (e.key === 'Enter') go(); };
+    U.modal('관리자 수정 모드', w, [{ label: '들어가기', primary: true, keep: true, fn: go }, { label: '취소' }]);
+    setTimeout(function () { pw.focus(); }, 50);
+  };
+
+  /* ---------- 화면 ---------- */
+  ED.show = function () {
+    return U.getJSON('data/layout.json?t=' + Date.now()).then(function (l) {
+      layout = l; floors = {}; savedStamp = l.edits_saved || '';
+      l.floors.forEach(function (f) { floors[f.floor] = { west: f.west, main: f.main }; });
+      undo = []; redo = []; changes = 0; sel = null; floor = 1;
+      build(); ED.open = true; root.hidden = false; render();
+    });
+  };
+  ED.close = function (force) {
+    if (changes && !force) {
+      U.modal('나가기', '저장하지 않은 변경 ' + changes + '개가 있어요. 그래도 나갈까요?', [{ label: '나가기', fn: function () { ED.close(true); } }, { label: '계속 고치기' }]);
+      return;
+    }
+    ED.open = false; if (root) root.hidden = true;
+  };
+  function btn(label, fn, cls) { var b = U.el('button', { type: 'button', 'class': cls || '' }, label); b.onclick = fn; return b; }
+  function build() {
+    if (root) return;
+    root = U.el('section', { id: 'editor', 'class': 'editor' });
+    var head = U.el('header', { 'class': 'ed-head' });
+    head.appendChild(U.el('b', { 'class': 'ed-title' }, '관리자 수정 모드'));
+    head.appendChild(U.el('span', { 'class': 'ed-warn' }, '학생 화면에는 [저장] 후 1~2분 뒤에 반영돼요'));
+    head.appendChild(btn('닫기', function () { ED.close(); }, 'ed-close'));
+    root.appendChild(head);
+    var bar = U.el('div', { 'class': 'ed-bar' });
+    var tabs = U.el('div', { 'class': 'ed-tabs', id: 'edTabs' });
+    [1, 2, 3, 4].forEach(function (f) { var b = btn(f + '층', function () { floor = f; sel = null; render(); }); b.setAttribute('data-floor', f); tabs.appendChild(b); });
+    bar.appendChild(tabs);
+    bar.appendChild(btn('+ 실 추가', addRoom, 'ed-add'));
+    bar.appendChild(btn('+ 빈 칸', addGap));
+    bar.appendChild(btn('되돌리기', doUndo)); bar.appendChild(btn('다시하기', doRedo));
+    root.appendChild(bar);
+    var body = U.el('div', { 'class': 'ed-body' });
+    body.appendChild(U.el('div', { 'class': 'ed-rows', id: 'edRows' }));
+    body.appendChild(U.el('aside', { 'class': 'ed-side', id: 'edSide' }));
+    root.appendChild(body);
+    var foot = U.el('footer', { 'class': 'ed-foot' });
+    foot.appendChild(U.el('span', { id: 'edStatus', 'class': 'ed-status' }));
+    foot.appendChild(btn('저장', save, 'primary ed-save'));
+    foot.appendChild(btn('반영 확인', checkLive));
+    foot.appendChild(btn('파일로 내보내기', exportFile));
+    foot.appendChild(btn('파일 불러오기', importFile));
+    foot.appendChild(btn('처음 배치로', resetAll));
+    root.appendChild(foot);
+    U.$('app').appendChild(root);
+  }
+
+  function rowItems(r, f) { var w = floors[f || floor][r.wing]; return w[r.side]; }
+  function isLocked(it) { return !!it.anchor; }
+  function label(it) {
+    if (it.gap != null) return '빈 칸';
+    if (it.id) {
+      var m = it.category === 'classroom' && /^(\d)-(\d+)$/.exec(it.name || '');
+      return m ? m[1] + '학년 ' + m[2] + '반' : (it.name || '(이름 없음)');
+    }
+    var a = layout.anchors[it.anchor]; return a ? a.name : it.anchor;
+  }
+  function weight(it) { return it.gap != null ? it.gap : (it.span || 1); }
+  function scale() {
+    var max = 1;
+    ROWS.forEach(function (r) { var s = 0; rowItems(r).forEach(function (it) { s += weight(it); }); max = Math.max(max, s); });
+    var w = (U.$('edRows').clientWidth || 800) - 24;
+    return Math.max(28, w / max);
+  }
+  function render() {
+    var tb = U.$('edTabs').children;
+    for (var i = 0; i < tb.length; i++) tb[i].className = +tb[i].getAttribute('data-floor') === floor ? 'on' : '';
+    var box = U.$('edRows'); box.innerHTML = '';
+    var k = scale();
+    ROWS.forEach(function (r, ri) {
+      var wrap = U.el('div', { 'class': 'ed-row-wrap' });
+      wrap.appendChild(U.el('div', { 'class': 'ed-row-name' }, r.name + '  (' + r.hint + ')'));
+      var row = U.el('div', { 'class': 'ed-row', 'data-row': ri });
+      var items = rowItems(r);
+      if (!items.length) row.appendChild(U.el('div', { 'class': 'ed-empty' }, '비어 있어요 — 실을 여기로 끌어 놓을 수 있어요'));
+      items.forEach(function (it, ii) {
+        var cls = 'ed-item' + (it.gap != null ? ' gap' : '') + (isLocked(it) ? ' locked' : '') + (sel && sel.it === it ? ' sel' : '');
+        var b = U.el('div', { 'class': cls, 'data-row': ri, 'data-i': ii });
+        b.style.width = Math.max(30, weight(it) * k - 4) + 'px';
+        if (it.id && CAT_COLOR[it.category]) b.style.background = CAT_COLOR[it.category];
+        b.appendChild(U.el('span', { 'class': 'ed-name' }, label(it)));
+        if (isLocked(it)) b.appendChild(U.el('span', { 'class': 'ed-lock' }, '고정'));
+        else b.appendChild(U.el('span', { 'class': 'ed-size' }, '×' + (+weight(it).toFixed(1))));
+        bindItem(b, r, it);
+        if (sel && sel.it === it && !isLocked(it)) {
+          var h = U.el('div', { 'class': 'ed-handle', 'aria-label': '크기 바꾸기' }, '↔');
+          bindHandle(h, it); b.appendChild(h);
+        }
+        row.appendChild(b);
+      });
+      wrap.appendChild(row); box.appendChild(wrap);
+    });
+    side(); status();
+  }
+  function status() {
+    var empty = 0;
+    [1, 2, 3, 4].forEach(function (f) { ROWS.forEach(function (r) { rowItems(r, f).forEach(function (it) { if (it.id && !String(it.name || '').replace(/\s/g, '')) empty++; }); }); });
+    U.$('edStatus').textContent = (changes ? '저장 안 된 변경 ' + changes + '개' : '저장된 상태예요') + (empty ? ' · 이름이 빈 실 ' + empty + '개' : '');
+    U.$('edStatus').className = 'ed-status' + (changes ? ' dirty' : '') + (empty ? ' bad' : '');
+  }
+
+  /* ---------- 끌기 (옮기기) ---------- */
+  function bindItem(b, r, it) {
+    var id = null, sx = 0, sy = 0, drag = false, mark = null, target = null;
+    b.addEventListener('pointerdown', function (e) {
+      if (id !== null || e.target.className === 'ed-handle') return;
+      id = e.pointerId; sx = e.clientX; sy = e.clientY; drag = false;
+      try { b.setPointerCapture(id); } catch (x) {}
+      e.preventDefault();
+    });
+    b.addEventListener('pointermove', function (e) {
+      if (e.pointerId !== id) return;
+      var dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!drag && Math.abs(dx) + Math.abs(dy) > 8) {
+        if (isLocked(it)) { say('계단·엘리베이터처럼 다른 층과 이어진 칸은 옮길 수 없어요.'); id = null; return; }
+        drag = true; b.className += ' dragging';
+      }
+      if (!drag) return;
+      b.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+      target = dropAt(e.clientX, e.clientY, it);
+      if (mark && mark.parentNode) mark.parentNode.removeChild(mark);
+      if (target) { mark = U.el('div', { 'class': 'ed-mark' }); mark.style.left = target.x + 'px'; target.row.appendChild(mark); }
+    });
+    function up(e) {
+      if (e.pointerId !== id) return; id = null;
+      if (mark && mark.parentNode) mark.parentNode.removeChild(mark);
+      if (!drag) { sel = { it: it }; render(); return; }
+      if (target) move(it, ROWS[target.ri], target.index); else render();
+    }
+    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', function (e) { if (e.pointerId === id) { id = null; render(); } });
+    b.addEventListener('dblclick', function () { sel = { it: it }; render(); var n = U.$('edName'); if (n) { n.focus(); n.select(); } });
+  }
+  // which row / position the pointer is over (blue line shows it)
+  function dropAt(cx, cy, it) {
+    var rows = U.$('edRows').querySelectorAll('.ed-row');
+    for (var i = 0; i < rows.length; i++) {
+      var rr = rows[i].getBoundingClientRect();
+      if (cy < rr.top - 14 || cy > rr.bottom + 14) continue;
+      var kids = rows[i].querySelectorAll('.ed-item'), index = 0, x = 4;
+      for (var j = 0; j < kids.length; j++) {
+        if (rowItems(ROWS[i])[j] === it) continue;
+        var kr = kids[j].getBoundingClientRect();
+        if (cx > kr.left + kr.width / 2) { index = j + 1; x = kr.right - rr.left + 1; }
+      }
+      return { ri: i, row: rows[i], index: index, x: x };
+    }
+    return null;
+  }
+  function snapshot() { undo.push(JSON.stringify(floors)); if (undo.length > 20) undo.shift(); redo = []; changes++; }
+  function move(it, r, index) {
+    var from = null, fi = -1;
+    ROWS.forEach(function (q) { var a = rowItems(q), k = a.indexOf(it); if (k >= 0) { from = a; fi = k; } });
+    var to = rowItems(r);
+    if (from === to && (index === fi || index === fi + 1)) { render(); return; }
+    snapshot();
+    from.splice(fi, 1);
+    if (from === to && index > fi) index--;
+    to.splice(index, 0, it);
+    sel = { it: it }; render();
+  }
+
+  /* ---------- 크기 손잡이 ---------- */
+  function bindHandle(h, it) {
+    var id = null, sx = 0, start = 1, k = 1, moved = false;
+    h.addEventListener('pointerdown', function (e) {
+      e.stopPropagation(); e.preventDefault();
+      id = e.pointerId; sx = e.clientX; start = weight(it); k = scale(); moved = false;
+      try { h.setPointerCapture(id); } catch (x) {}
+    });
+    h.addEventListener('pointermove', function (e) {
+      if (e.pointerId !== id) return;
+      var v = Math.round(Math.max(0.3, Math.min(4, start + (e.clientX - sx) / k)) * 10) / 10;
+      if (v === weight(it)) return;
+      if (!moved) { snapshot(); moved = true; }
+      setWeight(it, v);
+      var b = h.parentNode; b.style.width = Math.max(30, v * k - 4) + 'px';
+      b.querySelector('.ed-size').textContent = '×' + v;
+    });
+    function up(e) { if (e.pointerId === id) { id = null; render(); } }
+    h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+  }
+  function setWeight(it, v) { if (it.gap != null) it.gap = v; else if (v === 1) delete it.span; else it.span = v; }
+
+  /* ---------- 오른쪽 패널 ---------- */
+  function side() {
+    var s = U.$('edSide'); s.innerHTML = '';
+    if (!sel) {
+      s.appendChild(U.el('h3', null, '사용 방법'));
+      ['칸을 누르면 고를 수 있어요.', '칸을 끌어서 다른 자리·다른 줄로 옮겨요(파란 선이 놓일 자리).', '고른 칸 오른쪽 ↔ 손잡이를 끌면 크기가 바뀌어요.', '두 번 누르면 이름을 고칠 수 있어요.', '"고정" 칸(계단·엘리베이터)은 다른 층과 이어져 있어서 옮길 수 없어요.', '다 고치면 아래 [저장]을 누르세요.']
+        .forEach(function (t) { s.appendChild(U.el('p', null, '· ' + t)); });
+      return;
+    }
+    var it = sel.it;
+    s.appendChild(U.el('h3', null, label(it)));
+    if (isLocked(it) && !it.id) { s.appendChild(U.el('p', null, '다른 층과 이어진 칸이라 옮기거나 이름을 바꿀 수 없어요.')); return; }
+    function field(lbl, el) { s.appendChild(U.el('label', null, lbl)); s.appendChild(el); return el; }
+    var typed = false;
+    if (it.id) {
+      var nm = field('이름', U.el('input', { id: 'edName', type: 'text', maxlength: '30' })); nm.value = it.name || '';
+      nm.oninput = function () { if (!typed) { snapshot(); typed = true; } it.name = nm.value; var n = document.querySelector('.ed-item.sel .ed-name'); if (n) n.textContent = label(it); status(); };
+      if (it.category === 'classroom') s.appendChild(U.el('p', { 'class': 'muted' }, '교실은 "1-3"처럼 쓰면 "1학년 3반"으로 보여요.'));
+      var en = field('영어 이름 (지도 English, 비우면 자동)', U.el('input', { type: 'text', maxlength: '40' })); en.value = it.name_en || '';
+      var typedEn = false;
+      en.oninput = function () { if (!typedEn) { snapshot(); typedEn = true; } if (en.value) it.name_en = en.value; else delete it.name_en; status(); };
+      var cat = field('종류', U.el('select'));
+      for (var c in layout.categories) { var o = U.el('option', { value: c }, layout.categories[c]); if (c === it.category) o.selected = true; cat.appendChild(o); }
+      cat.onchange = function () { snapshot(); it.category = cat.value; render(); };
+      var gm = U.el('input', { type: 'checkbox' }); gm.checked = it.game !== false;
+      var gl = U.el('label', { 'class': 'ed-check' }); gl.appendChild(gm); gl.appendChild(document.createTextNode(' 게임 장소 카드에 넣기'));
+      gm.onchange = function () { snapshot(); if (gm.checked) delete it.game; else it.game = false; status(); };
+      s.appendChild(gl);
+    }
+    if (!isLocked(it)) {
+      var sz = field(it.gap != null ? '빈 칸 크기 (배)' : '크기 (배) — 계단 사이를 나눠 갖는 비율', U.el('input', { type: 'number', min: '0.3', max: '4', step: '0.1' }));
+      sz.value = weight(it);
+      sz.onchange = function () { var v = Math.max(0.3, Math.min(4, parseFloat(sz.value) || 1)); snapshot(); setWeight(it, Math.round(v * 10) / 10); render(); };
+      s.appendChild(btn(it.gap != null ? '빈 칸 지우기' : '이 실 지우기', function () {
+        U.modal('지우기', '"' + label(it) + '"을(를) 지울까요? (저장 전에는 [되돌리기]로 살릴 수 있어요)', [{ label: '지우기', fn: function () {
+          snapshot(); ROWS.forEach(function (q) { var a = rowItems(q), k = a.indexOf(it); if (k >= 0) a.splice(k, 1); }); sel = null; render();
+        } }, { label: '취소' }]);
+      }, 'ed-del'));
+    } else s.appendChild(U.el('p', { 'class': 'muted' }, '자리가 고정된 칸이에요. 이름만 바꿀 수 있어요.'));
+  }
+
+  /* ---------- 추가 · 되돌리기 ---------- */
+  function newId() {
+    var used = {}, n = 0;
+    [1, 2, 3, 4].forEach(function (f) { ROWS.forEach(function (r) { rowItems(r, f).forEach(function (it) { if (it.id) used[it.id] = 1; }); }); });
+    for (var rid in (layout.retired || {})) used[rid] = 1;    // ids that were used before stay unused
+    while (used['room-' + floor + '-' + n]) n++;
+    return 'room-' + floor + '-' + n;
+  }
+  function selRow() {
+    if (sel) for (var i = 0; i < ROWS.length; i++) if (rowItems(ROWS[i]).indexOf(sel.it) >= 0) return [ROWS[i], rowItems(ROWS[i]).indexOf(sel.it) + 1];
+    return [ROWS[0], rowItems(ROWS[0]).length];
+  }
+  function addRoom() {
+    var p = selRow(), it = { id: newId(), name: '새 실', category: 'special' };
+    snapshot(); rowItems(p[0]).splice(p[1], 0, it); sel = { it: it }; render();
+    var n = U.$('edName'); if (n) { n.focus(); n.select(); }
+  }
+  function addGap() { var p = selRow(), it = { gap: 1 }; snapshot(); rowItems(p[0]).splice(p[1], 0, it); sel = { it: it }; render(); }
+  function doUndo() { if (!undo.length) return say('되돌릴 것이 없어요.'); redo.push(JSON.stringify(floors)); floors = JSON.parse(undo.pop()); changes = Math.max(0, changes - 1); sel = null; render(); }
+  function doRedo() { if (!redo.length) return say('다시 할 것이 없어요.'); undo.push(JSON.stringify(floors)); floors = JSON.parse(redo.pop()); changes++; sel = null; render(); }
+
+  /* ---------- 저장 · 반영 ---------- */
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function stamp() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
+  function editsFile() {
+    var out = { saved: stamp(), note: '선생님 관리자 수정 모드가 저장한 1~4층 배치입니다. 지우면 data/school_layout.json 원래 배치로 돌아가요.', floors: {} };
+    [1, 2, 3, 4].forEach(function (f) { out.floors[f] = floors[f]; });
+    return out;
+  }
+  function put(content, message) {
+    var c = cfg(), L = layoutRepo(), path = 'data/layout-edits.json';
+    return api('GET', L.repo, path, c.token).then(function (f) { return f.sha; }, function (e) { if (e.status === 404) return null; throw e; })
+      .then(function (sha) {
+        var body = { message: message, content: b64(JSON.stringify(content, null, 1) + '\n'), branch: L.branch };
+        if (sha) body.sha = sha;
+        return api('PUT', L.repo, path, c.token, body);
+      });
+  }
+  function save() {
+    var c = cfg();
+    if (!c.token) { U.modal('저장', 'GitHub 열쇠가 없어요. [파일로 내보내기]로 저장해 두세요.'); return; }
+    var e = editsFile();
+    U.$('edStatus').textContent = '저장하는 중…';
+    put(e, '관리자 수정 모드: 1~4층 배치 저장 (' + e.saved + ')').then(function () {
+      changes = 0; savedStamp = e.saved; status();
+      U.modal('저장했어요', '1~2분 뒤 학생 화면(지도·게임)에 반영돼요. [반영 확인]으로 확인할 수 있어요.');
+    }, function (er) {
+      status();
+      U.modal('저장하지 못했어요', er.message + (er.status === 403 || er.status === 404 ? ' — 열쇠에 ' + layoutRepo().repo + ' 저장소 Contents 쓰기 권한이 있는지 확인하세요(docs/EDITOR-GUIDE.md).' : '') + ' 지금 내용은 [파일로 내보내기]로 보관할 수 있어요.');
+    });
+  }
+  function checkLive() {
+    U.getJSON('data/layout.json?t=' + Date.now()).then(function (l) {
+      if (!savedStamp) U.modal('반영 확인', '아직 이 화면에서 저장한 적이 없어요.');
+      else if (l.edits_saved === savedStamp) U.modal('반영 확인', '반영됐어요! (' + savedStamp + ' 저장본) 학생 화면을 새로 고치면 보여요.');
+      else U.modal('반영 확인', '아직 만드는 중이에요. 1분쯤 뒤에 다시 눌러 보세요. 5분이 지나도 그대로면 저장소의 Actions 탭에서 빨간 표시(오류)를 확인하세요.');
+    }, function (e) { U.modal('반영 확인', '확인 실패: ' + e.message); });
+  }
+  function exportFile() {
+    var blob = new Blob([JSON.stringify(editsFile(), null, 1)], { type: 'application/json' });
+    var a = U.el('a', { href: URL.createObjectURL(blob), download: 'layout-edits.json' });
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  }
+  function importFile() {
+    var inp = U.el('input', { type: 'file', accept: '.json,application/json' });
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0]; if (!f) return;
+      var r = new FileReader();
+      r.onload = function () {
+        try {
+          var j = JSON.parse(r.result); if (!j.floors) throw new Error('floors 없음');
+          snapshot();
+          [1, 2, 3, 4].forEach(function (k) { var e = j.floors[k]; if (e) floors[k] = { west: e.west || floors[k].west, main: e.main || floors[k].main }; });
+          sel = null; render(); say('불러왔어요. 확인 후 [저장]을 누르세요.');
+        } catch (x) { U.modal('불러오기', '이 파일은 읽을 수 없어요: ' + x.message); }
+      };
+      r.readAsText(f);
+    };
+    inp.click();
+  }
+  function resetAll() {
+    U.modal('처음 배치로', '선생님이 고친 내용을 모두 지우고 원래 배치(data/school_layout.json)로 되돌릴까요? 저장소에 바로 적용돼요.', [{ label: '되돌리기', fn: function () {
+      var e = { saved: stamp(), floors: {} };
+      put(e, '관리자 수정 모드: 처음 배치로 되돌리기').then(function () {
+        savedStamp = e.saved; changes = 0;
+        U.modal('되돌렸어요', '1~2분 뒤 원래 배치로 돌아가요. 이 화면은 닫았다가 다시 열면 원래 배치를 보여 줘요.');
+      }, function (er) { U.modal('실패', er.message); });
+    } }, { label: '취소' }]);
+  }
+  window.addEventListener('resize', function () { if (ED.open) render(); });
+  ED.state = function () { return { floors: floors, changes: changes, sel: sel && sel.it }; };
+  SRB.ED = ED;
+})();

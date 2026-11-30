@@ -61,6 +61,12 @@
   - 그림 `assets/<이름>-<계절>.png`(28장)는 `tools/build_explore_data.py`가 함께 만듭니다. 고른 계절 그림만 불러옵니다(한 계절 약 360KB).
   - 처음 화면(`js/titlefx.js`): 계절 한 줄(예: "벚꽃이 활짝 핀 봄 교정을 걸어 봐요"), 왼쪽 아래 그 계절 나무와 잔디 풍경이 나옵니다. 화면 전체에 꽃잎·햇살·낙엽·눈이 날리고, 왼쪽 위에 계절 색 띠가 생깁니다. 날리는 층은 누름을 막지 않고, 게임 중에는 멈춥니다.
   - 확인: `tests/season_check.cjs`(스크린샷 `36~42`)
+- **관리자 수정 모드(`js/editor.js`):**
+  - 처음 화면 [관리자]를 누르고, 비밀번호를 비공개 기록 저장소의 `admin.json`과 비교해 들어갑니다.
+  - 1~4층 실을 끌어 옮기고, ↔ 손잡이로 크기를 바꾸고, 이름·영어 이름·종류를 고칩니다. 계단·EV는 고정이고 되돌리기가 있습니다.
+  - [저장]하면 `data/layout-edits.json`이 공개 저장소에 커밋되고, GitHub Actions(`rebuild-layout.yml`)가 지도·게임 맵을 다시 만듭니다. 맵 검사에 실패하면 반영하지 않습니다.
+  - 빌드 도구는 `school_layout.json` 위에 `layout-edits.json`을 덮어 읽습니다(`school_art.load_layout`).
+  - 사용법: `docs/EDITOR-GUIDE.md`. 확인: `tests/editor_check.cjs`(스크린샷 `43~45`).
 - **저장:** 이 기기 localStorage에만 익명으로 저장합니다(도감, 최고 기록, 캐릭터). 메뉴에서 지울 수 있습니다.
 
 ## 4. 학교 전체 지도
