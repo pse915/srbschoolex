@@ -1,5 +1,5 @@
 /* 서라벌 탐방 — 선생님 관리자 수정 모드 (1~4층 실 이름·위치·크기).
-   처음 화면 [관리자] → 비밀번호(학생 기록용 비공개 저장소의 admin.json과 비교) → 수정 화면.
+   처음 화면 [관리자] → 비밀번호 '서라벌여자중학교' → 수정 화면.
    저장하면 data/layout-edits.json을 공개 저장소(srbschoolex)에 커밋하고, GitHub Actions가 지도·게임 맵을 다시 만든다.
    Plain ES5 + pointer events (same touch style as the game) for the Flip2 built-in browser. */
 (function () {
@@ -36,43 +36,23 @@
       x.send(body ? JSON.stringify(body) : null);
     });
   }
-  function unb64(s) { return decodeURIComponent(escape(atob(String(s).replace(/\s/g, '')))); }
   function b64(s) { return btoa(unescape(encodeURIComponent(s))); }
   function cfg() { return SRB.P.config(); }
   function layoutRepo() { var c = cfg(); return { repo: c.layoutRepo || 'pse915/srbschoolex', branch: c.layoutBranch || 'main' }; }
-  function sha256(s) {
-    if (!(window.crypto && crypto.subtle && window.TextEncoder)) return Promise.resolve('');
-    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function (b) {
-      var a = new Uint8Array(b), h = ''; for (var i = 0; i < a.length; i++) h += (a[i] < 16 ? '0' : '') + a[i].toString(16); return h;
-    });
-  }
 
-  /* ---------- 들어가기: 비밀번호 ---------- */
+  /* ---------- 들어가기: 비밀번호 (플립2 안에서 바로 확인, 인터넷·열쇠 필요 없음) ---------- */
+  var ADMIN_PASSWORD = '서라벌여자중학교';
   ED.login = function () {
-    var c = cfg();
-    if (!c.repo || !c.token) {
-      U.modal('관리자', '이 기기에는 아직 GitHub 열쇠가 없어요. 주소 끝에 ?setup 을 붙여 선생님 설정을 먼저 해 주세요.', [{ label: '닫기' }]);
-      return;
-    }
     var w = U.el('div', { 'class': 'prize-form' });
     var pw = U.el('input', { type: 'password', autocomplete: 'off', placeholder: '관리자 비밀번호', 'aria-label': '관리자 비밀번호' });
     var msg = U.el('p', { 'class': 'prize-msg' });
     w.appendChild(U.el('p', null, '1~4층 실 이름·위치·크기를 고치는 선생님 화면이에요.'));
     w.appendChild(pw); w.appendChild(msg);
     function go() {
-      var v = pw.value; if (!v) { msg.textContent = '비밀번호를 넣어 주세요.'; return; }
-      msg.textContent = '확인하는 중…';
-      api('GET', c.repo, 'admin.json', c.token).then(function (f) {
-        var a = JSON.parse(unb64(f.content));
-        return sha256(v).then(function (h) {
-          var good = (a.password && a.password === v) || (a.password_sha256 && h && a.password_sha256.toLowerCase() === h);
-          if (!good) { msg.textContent = '비밀번호가 맞지 않아요.'; pw.value = ''; return; }
-          U.closeModal(); ED.show();
-        });
-      }).then(null, function (e) {
-        msg.textContent = e.status === 404 ? '기록 저장소(' + c.repo + ')에 admin.json 파일이 없어요. 설명서(docs/EDITOR-GUIDE.md)를 보세요.'
-          : '확인 실패: ' + e.message;
-      });
+      var v = (pw.value || '').replace(/\s+/g, '');
+      if (!v) { msg.textContent = '비밀번호를 넣어 주세요.'; return; }
+      if (v !== ADMIN_PASSWORD) { msg.textContent = '비밀번호가 맞지 않아요.'; pw.value = ''; return; }
+      U.closeModal(); ED.show();
     }
     pw.onkeydown = function (e) { if (e.key === 'Enter') go(); };
     U.modal('관리자 수정 모드', w, [{ label: '들어가기', primary: true, keep: true, fn: go }, { label: '취소' }]);

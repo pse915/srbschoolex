@@ -12,7 +12,6 @@ const OUT='docs/screenshots-explore', URL_=(process.env.EXPLORE_URL||'http://127
  const puts=[];
  await page.route('https://api.github.com/**',async r=>{
   const u=r.request().url(), m=r.request().method();
-  if(u.includes('/srbschoolex-records/contents/admin.json')) return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({content:Buffer.from(JSON.stringify({password:'서라벌1234'})).toString('base64')})});
   if(u.includes('/srbschoolex/contents/data/layout-edits.json')&&m==='GET') return r.fulfill({status:404,body:'{}'});
   if(m==='PUT'){puts.push({url:u,body:JSON.parse(r.request().postData())});return r.fulfill({status:201,contentType:'application/json',body:'{}'});}
   return r.fulfill({status:200,contentType:'application/json',body:'{}'});
@@ -25,7 +24,7 @@ const OUT='docs/screenshots-explore', URL_=(process.env.EXPLORE_URL||'http://127
  await page.locator('#modalBody input[type=password]').fill('틀림');
  await page.locator('#modalActions button',{hasText:'들어가기'}).click();
  await page.waitForFunction(()=>/맞지 않아요/.test(document.querySelector('.prize-msg').textContent));
- await page.locator('#modalBody input[type=password]').fill('서라벌1234');
+ await page.locator('#modalBody input[type=password]').fill('서라벌여자중학교');
  await page.locator('#modalActions button',{hasText:'들어가기'}).click();
  await page.waitForFunction(()=>SRB.ED.open&&document.querySelectorAll('.ed-item').length>5);
  await page.screenshot({path:`${OUT}/43-editor.png`});
