@@ -88,7 +88,7 @@
   var ADMIN_PASSWORD = '서라벌여자중학교';
   ED.login = function () {
     var w = U.el('div', { 'class': 'prize-form' });
-    var pw = U.el('input', { type: 'password', autocomplete: 'off', placeholder: '관리자 비밀번호', 'aria-label': '관리자 비밀번호' });
+    var pw = U.el('input', { type: 'text', lang: 'ko', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: '관리자 비밀번호 (한글로 입력)', 'aria-label': '관리자 비밀번호' });   // 글자가 보이는 칸: password 칸은 한글 입력이 막히는 기기가 있음
     var msg = U.el('p', { 'class': 'prize-msg' });
     w.appendChild(U.el('p', null, '1~4층 실 이름·위치·크기를 고치는 선생님 화면이에요.'));
     w.appendChild(pw); w.appendChild(msg);
