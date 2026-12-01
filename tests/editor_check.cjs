@@ -81,6 +81,32 @@ const OUT='docs/screenshots-explore', URL_=(process.env.EXPLORE_URL||'http://127
  await page.screenshot({path:`${OUT}/45-editor-saved.png`});
  await page.locator('#modalActions button').first().click();
  assert.match(await page.locator('#edStatus').innerText(),/저장된 상태/);
+ // ---- no GitHub key: save on this device, names show up after closing ----
+ const p2=await (await browser.newContext({viewport:{width:1280,height:800}})).newPage();
+ p2.on('pageerror',e=>errors.push(e.message));
+ await p2.goto(URL_+'/');await p2.waitForFunction(()=>window.__explore);
+ await p2.evaluate(()=>localStorage.clear());await p2.reload();await p2.waitForFunction(()=>window.__explore);
+ await p2.locator('#btnAdmin').click();
+ await p2.locator('#modalBody input[type=password]').fill('서라벌여자중학교');
+ await p2.locator('#modalActions button',{hasText:'들어가기'}).click();
+ await p2.waitForFunction(()=>SRB.ED.open);
+ await p2.locator('#edTabs button[data-floor="2"]').click();
+ await p2.locator('.ed-row[data-row="0"] .ed-item').nth(2).click();
+ await p2.locator('#edName').fill('과학 탐구실');
+ await p2.locator('.ed-foot button',{hasText:'저장'}).click();
+ await p2.waitForFunction(()=>/이 기기에 저장했어요/.test(document.getElementById('modalTitle').textContent));
+ await p2.locator('#modalActions button').first().click();
+ await Promise.all([p2.waitForNavigation(),p2.locator('#editor .ed-close').click()]);
+ await p2.waitForFunction(()=>window.__explore);
+ const r=await p2.evaluate(async()=>{const p=__explore.MV.byId?__explore.MV.byId('room-2-0'):__explore.data.places.find(x=>x.id==='room-2-0');
+   const m=await __explore.E.getMap('floor2'), pt=m.portals.find(x=>x.target==='room-2-0');
+   const sg=m.objects.find(o=>o.sign&&Math.abs(o.x-(pt.x+.5))<1.1&&Math.abs(o.y-pt.y)<1.3);
+   const rm=await __explore.E.getMap('room-2-0');return [p.label,pt.label,sg&&sg.sign,rm.name];});
+ assert.deepEqual(r,['과학 탐구실','과학 탐구실','과학 탐구실','과학 탐구실'],'device save renames everywhere');
+ // editor reopens with the device copy
+ await p2.locator('#btnAdmin').click();await p2.locator('#modalBody input[type=password]').fill('서라벌여자중학교');
+ await p2.locator('#modalActions button',{hasText:'들어가기'}).click();await p2.waitForFunction(()=>SRB.ED.open);
+ assert.ok((await p2.evaluate(()=>SRB.ED.state())).floors[2].main.inner.some(x=>x.name==='과학 탐구실'));
  assert.deepEqual(errors,[]);
  await browser.close();console.log('editor check ok');
 })().catch(e=>{console.error(e);process.exit(1);});

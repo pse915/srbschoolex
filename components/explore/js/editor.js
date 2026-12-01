@@ -18,6 +18,50 @@
   var sayT = 0;
   function say(t) { var s = U.$('edStatus'); if (!s) return; s.textContent = t; s.className = 'ed-status bad'; clearTimeout(sayT); sayT = setTimeout(status, 2600); }
 
+  /* ---------- 이 기기에 저장 (열쇠 없이) ----------
+     이름·영어 이름·종류·게임 카드 여부는 이 기기의 지도·게임에 바로 보인다.
+     위치·크기는 지도 그림을 다시 만들어야 해서, 열쇠가 있을 때 [저장]하면 학생 화면 전체에 반영된다. */
+  var LOCAL = 'srb.explore.layoutEdits', reloadOnClose = false;
+  ED.local = function () { try { return JSON.parse(localStorage.getItem(LOCAL) || 'null'); } catch (e) { return null; } };
+  function roomLabel(it) {
+    var m = it.category === 'classroom' && /^(\d)-(\d+)$/.exec(it.name || '');
+    return m ? m[1] + '학년 ' + m[2] + '반' : (it.name || '');
+  }
+  var renamed = {};                                       // id -> new label (for map door signs)
+  ED.applyLocal = function (data) {
+    var e = ED.local(); renamed = {};
+    if (!e || !e.floors) return;
+    var byId = {};
+    for (var f in e.floors) ['west', 'main'].forEach(function (w) { ['inner', 'outer'].forEach(function (sd) {
+      ((e.floors[f][w] || {})[sd] || []).forEach(function (it) { if (it.id) byId[it.id] = it; });
+    }); });
+    data.places.forEach(function (p) {
+      var it = byId[p.id]; if (!it) return;
+      var lb = roomLabel(it);
+      if (lb && lb !== p.label) {
+        if (p.intro) p.intro = p.intro.split(p.label).join(lb);
+        renamed[p.id] = lb; p.label = lb; p.name = it.name;
+        if (!it.name_en) p.label_en = lb;               // 영어 이름이 없으면 한국어 이름을 그대로
+      }
+      if (it.name_en) p.label_en = it.name_en;
+      if (it.category && p.kind === 'room') p.category = it.category;
+      if (it.game === false) p.game = false;
+    });
+  };
+  function patchMap(m) {
+    if (m.place && renamed[m.place]) m.name = renamed[m.place];
+    (m.portals || []).forEach(function (pt) {
+      var lb = pt.type === 'door' && renamed[pt.target]; if (!lb) return;
+      (m.objects || []).forEach(function (o) {
+        if (o.sign && Math.abs(o.x - (pt.x + 0.5)) < 1.1 && Math.abs(o.y - pt.y) < 1.3) o.sign = lb;
+      });
+      pt.label = lb;
+    });
+    return m;
+  }
+  var getMap = SRB.E.getMap;
+  SRB.E.getMap = function (id) { return getMap(id).then(patchMap); };
+
   /* ---------- GitHub ---------- */
   function api(method, repo, path, token, body) {
     return new Promise(function (ok, fail) {
@@ -64,6 +108,8 @@
     return U.getJSON('data/layout.json?t=' + Date.now()).then(function (l) {
       layout = l; floors = {}; savedStamp = l.edits_saved || '';
       l.floors.forEach(function (f) { floors[f.floor] = { west: f.west, main: f.main }; });
+      var loc = ED.local();                              // 이 기기에 저장한 것이 더 새것이면 그걸 보여 준다
+      if (loc && loc.floors && String(loc.saved || '') > savedStamp) for (var k in loc.floors) if (floors[k]) floors[k] = loc.floors[k];
       undo = []; redo = []; changes = 0; sel = null; floor = 1;
       build(); ED.open = true; root.hidden = false; render();
     });
@@ -74,6 +120,7 @@
       return;
     }
     ED.open = false; if (root) root.hidden = true;
+    if (reloadOnClose) location.reload();               // 이 기기에 저장한 이름을 지도·게임에 깨끗이 다시 적용
   };
   function btn(label, fn, cls) { var b = U.el('button', { type: 'button', 'class': cls || '' }, label); b.onclick = fn; return b; }
   function build() {
@@ -323,9 +370,13 @@
       });
   }
   function save() {
-    var c = cfg();
-    if (!c.token) { U.modal('저장', 'GitHub 열쇠가 없어요. [파일로 내보내기]로 저장해 두세요.'); return; }
-    var e = editsFile();
+    var c = cfg(), e = editsFile();
+    try { localStorage.setItem(LOCAL, JSON.stringify(e)); } catch (x) {}
+    changes = 0; reloadOnClose = true; status();
+    if (!c.token) {
+      U.modal('이 기기에 저장했어요', '이름·종류 바꾼 것은 [닫기]를 누르면 이 기기의 지도·게임에 바로 보여요. 실의 위치·크기를 바꾼 것은 지도 그림을 새로 만들어야 해서 이 기기에는 아직 안 보이고, GitHub 열쇠가 있는 기기에서 [저장]하면 모든 화면에 반영돼요(파일로 내보내기로 옮길 수 있어요).');
+      return;
+    }
     U.$('edStatus').textContent = '저장하는 중…';
     put(e, '관리자 수정 모드: 1~4층 배치 저장 (' + e.saved + ')').then(function () {
       changes = 0; savedStamp = e.saved; status();
@@ -367,6 +418,9 @@
   function resetAll() {
     U.modal('처음 배치로', '선생님이 고친 내용을 모두 지우고 원래 배치(data/school_layout.json)로 되돌릴까요? 저장소에 바로 적용돼요.', [{ label: '되돌리기', fn: function () {
       var e = { saved: stamp(), floors: {} };
+      try { localStorage.removeItem(LOCAL); } catch (x) {}
+      reloadOnClose = true;
+      if (!cfg().token) { U.modal('되돌렸어요', '이 기기에 저장한 수정을 지웠어요. [닫기]를 누르면 원래 이름으로 돌아가요.'); return; }
       put(e, '관리자 수정 모드: 처음 배치로 되돌리기').then(function () {
         savedStamp = e.saved; changes = 0;
         U.modal('되돌렸어요', '1~2분 뒤 원래 배치로 돌아가요. 이 화면은 닫았다가 다시 열면 원래 배치를 보여 줘요.');
