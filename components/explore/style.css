@@ -191,3 +191,11 @@ button.go{border:0;min-height:0;cursor:pointer}
 .ed-status{margin-right:auto;font-weight:700;color:#2d6e37}.ed-status.dirty{color:#b85a1c}.ed-status.bad{color:#b03a2e}
 .ed-save{font-size:18px;min-width:90px}
 @media (max-width:820px){.ed-body{-webkit-flex-direction:column;flex-direction:column}.ed-side{width:auto;-webkit-flex:0 0 auto;flex:0 0 auto;max-height:40%;border-left:0;border-top:2px solid #e4ddd0}}
+/* 처음 화면 오른쪽 위: 경주 날씨 */
+.weather{position:absolute;top:22px;right:22px;z-index:2;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:10px 16px 10px 12px;background:rgba(255,255,255,.94);border:2px solid #e4ddd0;border-radius:16px;box-shadow:0 3px 0 rgba(0,0,0,.06);text-align:left;color:var(--ink);pointer-events:none}
+.wx-icon{font-size:44px;line-height:1;margin-right:12px;font-family:"Segoe UI Symbol","Noto Sans Symbols","Apple Symbols",sans-serif}
+.wx-where{font-size:14px;color:var(--muted);font-weight:700}
+.wx-now{font-size:26px;font-weight:800;line-height:1.2}
+.wx-day{font-size:14px;color:#5a5068}
+@media (max-width:760px),(max-height:560px){.weather{top:12px;right:10px;padding:6px 10px}.wx-icon{font-size:30px;margin-right:8px}.wx-now{font-size:18px}.wx-day,.wx-where{font-size:12px}}
+@media (max-height:950px){.weather{top:12px;right:12px;padding:6px 12px 6px 10px}.wx-icon{font-size:30px;margin-right:8px}.wx-now{font-size:19px}.wx-day,.wx-where{font-size:12px}.half-play .half-in{padding-top:52px}}

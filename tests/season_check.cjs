@@ -9,7 +9,12 @@ const KO={spring:'봄',summer:'여름',autumn:'가을',winter:'겨울'};
  const browser=await chromium.launch({channel:'chrome',headless:true});
  const page=await browser.newPage({viewport:{width:1280,height:800}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+ await page.route('https://api.open-meteo.com/**',r=>r.fulfill({status:200,contentType:'application/json',
+   body:JSON.stringify({current:{temperature_2m:3.4,weather_code:71,is_day:1},daily:{temperature_2m_max:[6.2],temperature_2m_min:[-2.1],precipitation_probability_max:[60]}})}));
  await page.goto(URL_+'/');await page.waitForFunction(()=>window.__explore);
+ await page.waitForFunction(()=>!document.getElementById('weather').hidden);
+ const wx=await page.locator('#weather').innerText();
+ assert.match(wx,/경주/);assert.match(wx,/3° 눈/);assert.match(wx,/최고 6° · 최저 -2° · 비 60%/);
  await page.evaluate(()=>localStorage.clear());await page.reload();await page.waitForFunction(()=>window.__explore);
  // 자동: today's month decides
  const auto=await page.evaluate(()=>__explore.U.autoSeason());

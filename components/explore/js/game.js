@@ -12,7 +12,7 @@
     data.places.forEach(function (p) { places[p.id] = p; if (p.game) gamePlaces.push(p); });
     buildAvatars(); buildSeasons();
     U.onSeason = function () { E.seasonChanged(); MV.redraw(); markSeason(); SRB.TF.redraw(); };
-    SRB.TF.init();
+    SRB.TF.init(); SRB.W.init();
     U.$('btnAdmin').onclick = function (e) { if (e) e.stopPropagation(); SRB.ED.login(); };
     U.$('btnStart').onclick = G.start;
     U.$('btnTitleMap').onclick = function () { openMap(true); };
