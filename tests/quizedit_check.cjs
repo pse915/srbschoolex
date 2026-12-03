@@ -1,0 +1,30 @@
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch({channel:'chrome',headless:true}); const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.route('**/api.open-meteo.com/**', r => r.abort());
+  await p.goto('http://localhost:8766/'); await p.waitForFunction(() => window.__explore);
+  const n0 = await p.evaluate(() => SRB.Q.bank().length);
+  await p.evaluate(() => SRB.ED.show()); await p.waitForSelector('#editor:not([hidden])');
+  await p.click('.ed-quiz'); await p.waitForSelector('#quizEditor:not([hidden]) .qe-card');
+  const cards = await p.locator('.qe-card').count();
+  await p.click('text=+ 문제 추가');
+  const last = p.locator('.qe-card').last();
+  const ins = last.locator('input');
+  await ins.nth(0).fill('우리 학교 이름은?'); await ins.nth(1).fill('서라벌여자중학교'); await ins.nth(2).fill('경주중학교');
+  await last.locator('textarea').fill('우리 학교예요.');
+  await p.screenshot({ path: 'docs/screenshots-explore/48-quiz-editor.png' });
+  await p.click('#quizEditor .ed-save'); await p.waitForTimeout(300);
+  const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('srb.explore.quizBank')).items.slice(-1)[0]);
+  await p.click('#modal button >> nth=0').catch(() => {}); 
+  await p.evaluate(() => document.querySelectorAll('.modal-back, #modal').forEach(()=>0));
+  // validation: empty answer
+  const bad = await p.evaluate(() => { SRB.QE.state().items[0].a[0] = ''; return SRB.QE.state().check.errs; });
+  await p.reload(); await p.waitForFunction(() => window.__explore);
+  const n1 = await p.evaluate(() => SRB.Q.bank().length);
+  const has = await p.evaluate(() => SRB.Q.bank().some(x => x.q === '우리 학교 이름은?'));
+  await p.evaluate(() => SRB.Q.open({ preview: true, items: SRB.Q.bank() }));
+  await p.waitForTimeout(200); const title = await p.evaluate(() => document.getElementById('modalTitle').textContent + '/' + document.getElementById('modal').hidden);
+  console.log(JSON.stringify({ n0, cards, saved, bad, n1, has, preview: title, errs }));
+  await b.close();
+})();

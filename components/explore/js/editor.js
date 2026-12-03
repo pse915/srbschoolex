@@ -129,6 +129,7 @@
     var head = U.el('header', { 'class': 'ed-head' });
     head.appendChild(U.el('b', { 'class': 'ed-title' }, '관리자 수정 모드'));
     head.appendChild(U.el('span', { 'class': 'ed-warn' }, '학생 화면에는 [저장] 후 1~2분 뒤에 반영돼요'));
+    head.appendChild(btn('퀴즈 편집', function () { SRB.QE.show(); }, 'ed-quiz'));
     head.appendChild(btn('닫기', function () { ED.close(); }, 'ed-close'));
     root.appendChild(head);
     var bar = U.el('div', { 'class': 'ed-bar' });
@@ -430,8 +431,8 @@
     [1, 2, 3, 4].forEach(function (f) { out.floors[f] = floors[f]; });
     return out;
   }
-  function put(content, message) {
-    var c = cfg(), L = layoutRepo(), path = 'data/layout-edits.json';
+  function put(content, message, path) {
+    var c = cfg(), L = layoutRepo(); path = path || 'data/layout-edits.json';
     return api('GET', L.repo, path, c.token).then(function (f) { return f.sha; }, function (e) { if (e.status === 404) return null; throw e; })
       .then(function (sha) {
         var body = { message: message, content: b64(JSON.stringify(content, null, 1) + '\n'), branch: L.branch };
@@ -501,6 +502,9 @@
     } }, { label: '취소' }]);
   }
   window.addEventListener('resize', function () { if (ED.open) render(); });
+  ED.putFile = function (path, content, message) { return put(content, message, path); };
+  ED.hasKey = function () { return !!cfg().token; };
+  ED.say = say;
   ED.state = function () { return { floors: floors, changes: changes, sel: sel && sel.it }; };
   SRB.ED = ED;
 })();

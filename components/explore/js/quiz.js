@@ -20,6 +20,22 @@
     { q: '경주 남산에 특히 많이 남아 있는 문화유산은?', a: ['불상과 탑', '성곽', '서원', '도자기 가마'], why: '경주 남산에는 신라의 불상과 탑이 아주 많이 남아 있어 "지붕 없는 박물관"이라고 불려요.' },
     { q: '불국사에 있는 두 탑의 이름은?', a: ['다보탑과 석가탑', '미륵사지 석탑과 정림사지 탑', '분황사 탑과 감은사 탑', '원각사 탑과 경천사 탑'], why: '불국사 대웅전 앞에는 다보탑과 석가탑이 나란히 서 있어요.' }
   ];
+  // 문제 목록: 이 기기에 저장한 것(관리자 [퀴즈 편집]) > data/quiz.json > 위 기본 목록
+  var LOCAL = 'srb.explore.quizBank', fileBank = null;
+  Q.LOCAL = LOCAL;
+  Q.local = function () { try { return JSON.parse(localStorage.getItem(LOCAL) || 'null'); } catch (e) { return null; } };
+  Q.load = function () {
+    return U.getJSON('data/quiz.json?t=' + Date.now()).then(function (j) { fileBank = j; return Q.bank(); }, function () { return Q.bank(); });
+  };
+  Q.fileBank = function () { return fileBank; };
+  Q.bankFile = function () {   // {saved, items}
+    var loc = Q.local(), f = fileBank;
+    if (loc && loc.items && (!f || String(loc.saved || '') > String(f.saved || ''))) return loc;
+    if (f && f.items) return f;
+    return { saved: '', items: BANK };
+  };
+  Q.bank = function () { var b = Q.bankFile().items.filter(function (x) { return x && x.q && x.a && x.a.length >= 2; }); return b.length ? b : BANK; };
+  Q.defaultBank = function () { return JSON.parse(JSON.stringify(BANK)); };
   function get() { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; } }
   function put(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
   function today(d) { d = d || new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
@@ -34,27 +50,30 @@
     return { q: p.label + U.josa(p.label, '은', '는') + ' 어느 건물 쪽에 있을까요?', a: [WING[p.wing], other, '별관(목련관)', '운동장'],
       why: p.label + U.josa(p.label, '은', '는') + ' ' + p.floor + '층 ' + WING[p.wing] + '에 있어요.' };
   }
-  Q.questions = function (d) {
+  Q.questions = function (d, bankList) {
     var r = rng('srb-quiz-' + today(d)), places = (SRB.G && SRB.G.data ? SRB.G.data.places : []).filter(function (p) {
       return p.game && p.floor >= 1 && (p.wing === 'main' || p.wing === 'west') && !/^\d학년 \d+반$/.test(p.label) && p.label !== '화장실';
     });
     var list = [];
     if (places.length) { var ps = shuffle(places, r); list.push(placeQuestion(ps[0], r)); list.push(placeQuestion(ps[1], r)); }
-    var bank = shuffle(BANK, r);
-    while (list.length < PER_DAY) list.push(bank[list.length]);
+    var bank = shuffle(bankList || Q.bank(), r), bi = 0;
+    while (list.length < PER_DAY && bi < bank.length) list.push(bank[bi++]);
     return shuffle(list, r).map(function (x) { return { q: x.q, right: x.a[0], options: shuffle(x.a, r), why: x.why }; });
   };
   Q.todayResult = function () { var s = get(); return s.date === today() ? s : null; };
 
-  Q.open = function () {
-    var qs = Q.questions(), i = 0, score = 0, done = Q.todayResult();
+  // mode.preview: 관리자 미리 풀어보기 (mode.items 목록에서, 결과 저장 안 함)
+  Q.open = function (mode) {
+    mode = mode || {};
+    var qs = mode.preview ? shuffle(mode.items, rng(String(Date.now()))).slice(0, PER_DAY).map(function (x) { var r = rng(x.q + Date.now()); return { q: x.q, right: x.a[0], options: shuffle(x.a, r), why: x.why || '' }; }) : Q.questions(),
+      i = 0, score = 0, done = mode.preview ? null : Q.todayResult(), N = qs.length;
     if (done && done.finished) {
       U.modal('오늘의 서라벌 퀴즈', '오늘은 이미 풀었어요! ' + done.score + ' / ' + PER_DAY + ' 맞혔어요. 내일 새 문제가 나와요.', [{ label: '닫기' }]);
       return;
     }
     function ask() {
       var x = qs[i], w = U.el('div', { 'class': 'quiz' });
-      w.appendChild(U.el('p', { 'class': 'quiz-n' }, '문제 ' + (i + 1) + ' / ' + PER_DAY));
+      w.appendChild(U.el('p', { 'class': 'quiz-n' }, '문제 ' + (i + 1) + ' / ' + N));
       w.appendChild(U.el('p', { 'class': 'quiz-q' }, x.q));
       var opts = U.el('div', { 'class': 'quiz-opts' }), fb = U.el('p', { 'class': 'quiz-fb' }), answered = false;
       x.options.forEach(function (o) {
@@ -70,18 +89,18 @@
         opts.appendChild(b);
       });
       w.appendChild(opts); w.appendChild(fb);
-      var next = U.el('button', { type: 'button', 'class': 'primary quiz-next' }, i + 1 < PER_DAY ? '다음 문제' : '결과 보기');
+      var next = U.el('button', { type: 'button', 'class': 'primary quiz-next' }, i + 1 < N ? '다음 문제' : '결과 보기');
       next.hidden = true;
-      next.onclick = function () { i++; if (i < PER_DAY) ask(); else finish(); };
+      next.onclick = function () { i++; if (i < N) ask(); else finish(); };
       w.appendChild(next);
-      U.modal('오늘의 서라벌 퀴즈', w, [{ label: '그만하기' }]);
+      U.modal(mode.preview ? '미리 풀어보기' : '오늘의 서라벌 퀴즈', w, [{ label: '그만하기' }]);
     }
     function finish() {
-      put({ date: today(), score: score, finished: true, best: Math.max(score, get().best || 0) });
+      if (!mode.preview) put({ date: today(), score: score, finished: true, best: Math.max(score, get().best || 0) });
       var w = U.el('div', { 'class': 'quiz' });
-      w.appendChild(U.el('p', { 'class': 'quiz-score' }, score + ' / ' + PER_DAY));
-      w.appendChild(U.el('p', null, score === PER_DAY ? '모두 맞혔어요! 오늘의 서라벌 박사예요.' : score ? '잘했어요! 내일 또 도전해 보세요.' : '내일 다시 도전해 보세요. 게임에서 장소를 찾아보면 도움이 돼요.'));
-      U.modal('퀴즈 결과', w, [{ label: '닫기', primary: true }]);
+      w.appendChild(U.el('p', { 'class': 'quiz-score' }, score + ' / ' + N));
+      w.appendChild(U.el('p', null, score === N ? '모두 맞혔어요! 오늘의 서라벌 박사예요.' : score ? '잘했어요! 내일 또 도전해 보세요.' : '내일 다시 도전해 보세요. 게임에서 장소를 찾아보면 도움이 돼요.'));
+      U.modal(mode.preview ? '미리 풀어보기 결과' : '퀴즈 결과', w, [{ label: '닫기', primary: true }]);
     }
     ask();
   };
