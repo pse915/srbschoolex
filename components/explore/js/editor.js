@@ -165,54 +165,133 @@
     var a = layout.anchors[it.anchor]; return a ? a.name : it.anchor;
   }
   function weight(it) { return it.gap != null ? it.gap : (it.span || 1); }
-  function scale() {
-    var max = 1;
-    ROWS.forEach(function (r) { var s = 0; rowItems(r).forEach(function (it) { s += weight(it); }); max = Math.max(max, s); });
-    var w = (U.$('edRows').clientWidth || 800) - 24;
-    return Math.max(28, w / max);
+  /* ---------- 평면도 계산 (tools/school_art.py plan_floor 와 같은 규칙) ----------
+     계단·EV는 정해진 자리에, 그 사이 실들은 '크기' 비율대로 나눠 갖는다. */
+  function distribute(seq, wing, side, lo, hi, errs, where) {
+    var G = layout.geometry, out = [], run = [], cursor = lo;
+    function flush(end) {
+      var total = 0; run.forEach(function (it) { total += weight(it); });
+      if (run.length && end - cursor < total * 0.5 - 1e-6) errs.push(where + ': 칸이 너무 좁아요. 실 크기를 줄이거나 실을 다른 곳으로 옮기세요.');
+      var pos = cursor;
+      run.forEach(function (it) { var ln = Math.max(0.3, (end - cursor) * weight(it) / (total || 1)); out.push({ it: it, a: pos, b: pos + ln }); pos += ln; });
+      run = [];
+    }
+    seq.forEach(function (it) {
+      var anc = it.anchor && G.anchors[it.anchor];
+      if (anc) {
+        if (anc[0] !== wing || anc[1] !== side) { errs.push(where + ': "' + label(it) + '"은(는) 이 줄에 둘 수 없어요.'); return; }
+        if (anc[2] < cursor - 1e-6) errs.push(where + ': "' + label(it) + '" 앞에 실이 너무 많아요.');
+        flush(anc[2]); out.push({ it: it, a: anc[2], b: anc[3] }); cursor = anc[3];
+      } else run.push(it);
+    });
+    flush(hi);
+    return out;
   }
+  var SIDE_KO = { inner: '운동장 쪽', outer: '바깥쪽' }, WING_KO = { main: '본관', west: '서쪽 동' };
+  function band(wing, side, a, b) {
+    var G = layout.geometry, lo = side === 'outer' ? 0 : G.OUTER_W + G.CORR_W, hi = side === 'outer' ? G.OUTER_W : G.D;
+    return wing === 'main' ? [a, lo, b, hi] : [lo, a, hi, b];
+  }
+  function planOf(f) {
+    var G = layout.geometry, fl = floors[f], errs = [], placed = [], westEnd = G.D + G.L2;
+    ['inner', 'outer'].forEach(function (side) {
+      var lo = G.wingRange.west[0], hi = G.wingRange.west[1];
+      if (side === 'inner') lo = G.OUTER_W + G.CORR_W;
+      if (side === 'outer') hi = westEnd;
+      distribute(fl.west[side], 'west', side, lo, hi, errs, f + '층 서쪽 동 ' + SIDE_KO[side]).forEach(function (p) {
+        if (p.it.kind === 'void') westEnd = p.a;
+        p.wing = 'west'; p.side = side; p.rect = band('west', side, p.a, p.b); placed.push(p);
+      });
+    });
+    ['inner', 'outer'].forEach(function (side) {
+      distribute(fl.main[side], 'main', side, G.wingRange.main[0], G.wingRange.main[1], errs, f + '층 본관 ' + SIDE_KO[side]).forEach(function (p) {
+        p.wing = 'main'; p.side = side; p.rect = band('main', side, p.a, p.b); placed.push(p);
+      });
+    });
+    return { placed: placed, errs: errs, westEnd: westEnd };
+  }
+
+  /* ---------- 그리기: 실제 ┌자 평면도 ---------- */
+  var view = { k: 10, ox: 10, oy: 10 };
+  function px(x) { return view.ox + x * view.k; }
+  function py(y) { return view.oy + y * view.k; }
   function render() {
     var tb = U.$('edTabs').children;
     for (var i = 0; i < tb.length; i++) tb[i].className = +tb[i].getAttribute('data-floor') === floor ? 'on' : '';
-    var box = U.$('edRows'); box.innerHTML = '';
-    var k = scale();
-    ROWS.forEach(function (r, ri) {
-      var wrap = U.el('div', { 'class': 'ed-row-wrap' });
-      wrap.appendChild(U.el('div', { 'class': 'ed-row-name' }, r.name + '  (' + r.hint + ')'));
-      var row = U.el('div', { 'class': 'ed-row', 'data-row': ri });
-      var items = rowItems(r);
-      if (!items.length) row.appendChild(U.el('div', { 'class': 'ed-empty' }, '비어 있어요 — 실을 여기로 끌어 놓을 수 있어요'));
-      items.forEach(function (it, ii) {
-        var cls = 'ed-item' + (it.gap != null ? ' gap' : '') + (isLocked(it) ? ' locked' : '') + (sel && sel.it === it ? ' sel' : '');
-        var b = U.el('div', { 'class': cls, 'data-row': ri, 'data-i': ii });
-        b.style.width = Math.max(30, weight(it) * k - 4) + 'px';
-        if (it.id && CAT_COLOR[it.category]) b.style.background = CAT_COLOR[it.category];
-        b.appendChild(U.el('span', { 'class': 'ed-name' }, label(it)));
-        if (isLocked(it)) b.appendChild(U.el('span', { 'class': 'ed-lock' }, '고정'));
-        else b.appendChild(U.el('span', { 'class': 'ed-size' }, '×' + (+weight(it).toFixed(1))));
-        bindItem(b, r, it);
-        if (sel && sel.it === it && !isLocked(it)) {
-          var h = U.el('div', { 'class': 'ed-handle', 'aria-label': '크기 바꾸기' }, '↔');
-          bindHandle(h, it); b.appendChild(h);
-        }
-        row.appendChild(b);
-      });
-      wrap.appendChild(row); box.appendChild(wrap);
+    var box = U.$('edRows'), G = layout.geometry; box.innerHTML = '';
+    var P = planOf(floor);
+    var W = (box.clientWidth || 900) - 24, H = (box.clientHeight || 600) - 24;
+    view.k = Math.max(6, (W - 30) / (G.L1 - G.WEST_X0 + 1));      // 가로를 꽉 채우고, 서쪽 동은 아래로 스크롤
+    view.ox = 12 - G.WEST_X0 * view.k + (W - (G.L1 - G.WEST_X0) * view.k) / 2; view.oy = 12;
+    var stage = U.el('div', { 'class': 'ed-plan', id: 'edPlan' });
+    stage.style.height = Math.ceil(py(P.westEnd) + 12) + 'px';
+    function rect(r, cls, text) {
+      var d = U.el('div', { 'class': cls }, text == null ? null : text);
+      d.style.left = px(r[0]) + 'px'; d.style.top = py(r[1]) + 'px';
+      d.style.width = Math.max(4, (r[2] - r[0]) * view.k) + 'px'; d.style.height = Math.max(4, (r[3] - r[1]) * view.k) + 'px';
+      stage.appendChild(d); return d;
+    }
+    rect([G.WEST_X0, 0, G.L1, G.D], 'ed-bldg'); rect([G.WEST_X0, G.D, G.D, P.westEnd], 'ed-bldg');
+    rect([G.OUTER_W, G.OUTER_W, G.L1, G.OUTER_W + G.CORR_W], 'ed-corr', '복도');
+    rect([G.OUTER_W, G.OUTER_W, G.OUTER_W + G.CORR_W, P.westEnd], 'ed-corr');
+    rect([G.WEST_X0, 0, G.D, G.OUTER_W], 'ed-cornergap');
+    var win = rect([G.WEST_X0 - 0.5, G.OUTER_W, G.WEST_X0, P.westEnd], 'ed-window');
+    win.title = '바깥이 보이는 창문';
+    // drop zones for empty rows (west outer etc.)
+    P.placed.forEach(function (p) {
+      var it = p.it, cls = 'ed-item ' + p.wing + (it.gap != null ? ' gap' : '') + (isLocked(it) ? ' locked' : '') + (sel && sel.it === it ? ' sel' : '');
+      var d = rect(p.rect, cls); d.setAttribute('data-key', it.id || it.anchor || 'gap');
+      if (it.id && CAT_COLOR[it.category]) d.style.background = CAT_COLOR[it.category];
+      d.appendChild(U.el('span', { 'class': 'ed-name' }, it.gap != null ? '' : label(it)));
+      if (isLocked(it)) d.appendChild(U.el('span', { 'class': 'ed-lock' }, '고정'));
+      else if (it.gap == null) d.appendChild(U.el('span', { 'class': 'ed-size' }, '×' + (+weight(it).toFixed(1))));
+      bindItem(d, p);
+      if (sel && sel.it === it && !isLocked(it)) {
+        var h = U.el('div', { 'class': 'ed-handle ' + p.wing, 'aria-label': '크기 바꾸기' }, p.wing === 'main' ? '↔' : '↕');
+        bindHandle(h, p); d.appendChild(h);
+      }
     });
+    box.appendChild(stage);
+    var er = U.el('div', { 'class': 'ed-errs', id: 'edErrs' });
+    P.errs.forEach(function (t) { er.appendChild(U.el('p', null, '⚠ ' + t)); });
+    box.appendChild(er);
+    view.errs = P.errs; view.placed = P.placed; view.westEnd = P.westEnd;
     side(); status();
   }
   function status() {
     var empty = 0;
     [1, 2, 3, 4].forEach(function (f) { ROWS.forEach(function (r) { rowItems(r, f).forEach(function (it) { if (it.id && !String(it.name || '').replace(/\s/g, '')) empty++; }); }); });
-    U.$('edStatus').textContent = (changes ? '저장 안 된 변경 ' + changes + '개' : '저장된 상태예요') + (empty ? ' · 이름이 빈 실 ' + empty + '개' : '');
-    U.$('edStatus').className = 'ed-status' + (changes ? ' dirty' : '') + (empty ? ' bad' : '');
+    var bad = (view.errs && view.errs.length) || empty;
+    U.$('edStatus').textContent = (changes ? '저장 안 된 변경 ' + changes + '개' : '저장된 상태예요') + (empty ? ' · 이름이 빈 실 ' + empty + '개' : '') + (view.errs && view.errs.length ? ' · 고칠 곳 ' + view.errs.length + '개(빨간 글씨)' : '');
+    U.$('edStatus').className = 'ed-status' + (changes ? ' dirty' : '') + (bad ? ' bad' : '');
   }
+  ED.planErrors = function () { return view.errs || []; };
 
-  /* ---------- 끌기 (옮기기) ---------- */
-  function bindItem(b, r, it) {
-    var id = null, sx = 0, sy = 0, drag = false, mark = null, target = null;
+  /* ---------- 끌기 (옮기기): 놓은 곳의 동·줄·위치로 ---------- */
+  function toMeters(cx, cy) {
+    var r = U.$('edPlan').getBoundingClientRect();
+    return [(cx - r.left - view.ox) / view.k, (cy - r.top - view.oy) / view.k];
+  }
+  function dropAt(cx, cy, it) {
+    var G = layout.geometry, m = toMeters(cx, cy), x = m[0], y = m[1], mid = G.OUTER_W + G.CORR_W / 2, wing, side, t;
+    if (x < G.WEST_X0 - 4 || x > G.L1 + 4 || y < -4 || y > view.westEnd + 4) return null;
+    if (y <= G.D && x >= G.D - 0.5) { wing = 'main'; side = y < mid ? 'outer' : 'inner'; t = x; }
+    else if (x < G.D + 0.5) { wing = 'west'; side = x < mid ? 'outer' : 'inner'; t = y; }
+    else return null;
+    var row = floors[floor][wing][side], index = 0, at = null;
+    view.placed.forEach(function (p) {
+      if (p.wing !== wing || p.side !== side || p.it === it) return;
+      if ((p.a + p.b) / 2 < t) { index = row.indexOf(p.it) + 1; at = p.b; }
+    });
+    if (at == null) { var first = null; view.placed.forEach(function (p) { if (p.wing === wing && p.side === side && p.it !== it && (first == null || p.a < first)) first = p.a; }); at = first != null ? first : t; }
+    var ri = 0; for (var i = 0; i < ROWS.length; i++) if (ROWS[i].wing === wing && ROWS[i].side === side) ri = i;
+    var b = band(wing, side, at, at);
+    return { ri: ri, index: index, line: b, wing: wing };
+  }
+  function bindItem(b, p) {
+    var it = p.it, id = null, sx = 0, sy = 0, drag = false, mark = null, target = null;
     b.addEventListener('pointerdown', function (e) {
-      if (id !== null || e.target.className === 'ed-handle') return;
+      if (id !== null || /ed-handle/.test(e.target.className)) return;
       id = e.pointerId; sx = e.clientX; sy = e.clientY; drag = false;
       try { b.setPointerCapture(id); } catch (x) {}
       e.preventDefault();
@@ -228,7 +307,12 @@
       b.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
       target = dropAt(e.clientX, e.clientY, it);
       if (mark && mark.parentNode) mark.parentNode.removeChild(mark);
-      if (target) { mark = U.el('div', { 'class': 'ed-mark' }); mark.style.left = target.x + 'px'; target.row.appendChild(mark); }
+      if (target) {
+        var l = target.line; mark = U.el('div', { 'class': 'ed-mark' });
+        if (target.wing === 'main') { mark.style.left = (px(l[0]) - 3) + 'px'; mark.style.top = py(l[1]) + 'px'; mark.style.width = '6px'; mark.style.height = ((l[3] - l[1]) * view.k) + 'px'; }
+        else { mark.style.left = px(l[0]) + 'px'; mark.style.top = (py(l[1]) - 3) + 'px'; mark.style.height = '6px'; mark.style.width = ((l[2] - l[0]) * view.k) + 'px'; }
+        U.$('edPlan').appendChild(mark);
+      }
     });
     function up(e) {
       if (e.pointerId !== id) return; id = null;
@@ -238,22 +322,6 @@
     }
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', function (e) { if (e.pointerId === id) { id = null; render(); } });
     b.addEventListener('dblclick', function () { sel = { it: it }; render(); var n = U.$('edName'); if (n) { n.focus(); n.select(); } });
-  }
-  // which row / position the pointer is over (blue line shows it)
-  function dropAt(cx, cy, it) {
-    var rows = U.$('edRows').querySelectorAll('.ed-row');
-    for (var i = 0; i < rows.length; i++) {
-      var rr = rows[i].getBoundingClientRect();
-      if (cy < rr.top - 14 || cy > rr.bottom + 14) continue;
-      var kids = rows[i].querySelectorAll('.ed-item'), index = 0, x = 4;
-      for (var j = 0; j < kids.length; j++) {
-        if (rowItems(ROWS[i])[j] === it) continue;
-        var kr = kids[j].getBoundingClientRect();
-        if (cx > kr.left + kr.width / 2) { index = j + 1; x = kr.right - rr.left + 1; }
-      }
-      return { ri: i, row: rows[i], index: index, x: x };
-    }
-    return null;
   }
   function snapshot() { undo.push(JSON.stringify(floors)); if (undo.length > 20) undo.shift(); redo = []; changes++; }
   function move(it, r, index) {
@@ -268,22 +336,24 @@
     sel = { it: it }; render();
   }
 
-  /* ---------- 크기 손잡이 ---------- */
-  function bindHandle(h, it) {
-    var id = null, sx = 0, start = 1, k = 1, moved = false;
+  /* ---------- 크기 손잡이: 본관은 좌우(↔), 서쪽 동은 위아래(↕) ---------- */
+  function bindHandle(h, p) {
+    var it = p.it, id = null, s0 = 0, start = 1, len = 1, moved = false, horiz = p.wing === 'main';
     h.addEventListener('pointerdown', function (e) {
       e.stopPropagation(); e.preventDefault();
-      id = e.pointerId; sx = e.clientX; start = weight(it); k = scale(); moved = false;
+      id = e.pointerId; s0 = horiz ? e.clientX : e.clientY; start = weight(it); len = p.b - p.a; moved = false;
       try { h.setPointerCapture(id); } catch (x) {}
     });
     h.addEventListener('pointermove', function (e) {
       if (e.pointerId !== id) return;
-      var v = Math.round(Math.max(0.3, Math.min(4, start + (e.clientX - sx) / k)) * 10) / 10;
+      var dm = ((horiz ? e.clientX : e.clientY) - s0) / view.k;
+      var v = Math.round(Math.max(0.3, Math.min(4, start * (len + dm) / len)) * 10) / 10;
       if (v === weight(it)) return;
       if (!moved) { snapshot(); moved = true; }
       setWeight(it, v);
-      var b = h.parentNode; b.style.width = Math.max(30, v * k - 4) + 'px';
-      b.querySelector('.ed-size').textContent = '×' + v;
+      var b = h.parentNode, sz = b.querySelector('.ed-size');
+      if (horiz) b.style.width = Math.max(8, (len + dm) * view.k) + 'px'; else b.style.height = Math.max(8, (len + dm) * view.k) + 'px';
+      if (sz) sz.textContent = '×' + v;
     });
     function up(e) { if (e.pointerId === id) { id = null; render(); } }
     h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
@@ -295,7 +365,7 @@
     var s = U.$('edSide'); s.innerHTML = '';
     if (!sel) {
       s.appendChild(U.el('h3', null, '사용 방법'));
-      ['칸을 누르면 고를 수 있어요.', '칸을 끌어서 다른 자리·다른 줄로 옮겨요(파란 선이 놓일 자리).', '고른 칸 오른쪽 ↔ 손잡이를 끌면 크기가 바뀌어요.', '두 번 누르면 이름을 고칠 수 있어요.', '"고정" 칸(계단·엘리베이터)은 다른 층과 이어져 있어서 옮길 수 없어요.', '다 고치면 아래 [저장]을 누르세요.']
+      ['칸을 누르면 고를 수 있어요.', '평면도에서 실을 끌어 원하는 자리에 놓아요(파란 선이 놓일 자리). 복도 건너편이나 서쪽 동으로도 옮길 수 있어요.', '고른 칸의 파란 손잡이(본관 ↔, 서쪽 동 ↕)를 끌면 크기가 바뀌어요.', '두 번 누르면 이름을 고칠 수 있어요.', '"고정" 칸(계단·엘리베이터)은 다른 층과 이어져 있어서 옮길 수 없어요.', '다 고치면 아래 [저장]을 누르세요.']
         .forEach(function (t) { s.appendChild(U.el('p', null, '· ' + t)); });
       return;
     }
@@ -370,6 +440,9 @@
       });
   }
   function save() {
+    var bad = [];
+    [1, 2, 3, 4].forEach(function (f) { bad = bad.concat(planOf(f).errs); });
+    if (bad.length) { U.modal('아직 저장할 수 없어요', bad.join('\n') + '\n빨간 글씨가 없어지도록 고친 뒤 다시 저장하세요.'); return; }
     var c = cfg(), e = editsFile();
     try { localStorage.setItem(LOCAL, JSON.stringify(e)); } catch (x) {}
     changes = 0; reloadOnClose = true; status();

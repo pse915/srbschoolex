@@ -63,10 +63,11 @@
   - 확인: `tests/season_check.cjs`(스크린샷 `36~42`)
 - **관리자 수정 모드(`js/editor.js`):**
   - 처음 화면 [관리자]를 누르고 비밀번호 "서라벌여자중학교"를 넣으면 바로 들어갑니다(기기 안에서 확인, `editor.js`의 `ADMIN_PASSWORD`).
-  - 1~4층 실을 끌어 옮기고, ↔ 손잡이로 크기를 바꾸고, 이름·영어 이름·종류를 고칩니다. 계단·EV는 고정이고 되돌리기가 있습니다.
+  - 실제 ┌자 평면도(지도와 같은 좌표) 위에서 1~4층 실을 끌어 옮기고, ↔ 손잡이로 크기를 바꾸고, 이름·영어 이름·종류를 고칩니다. 계단·EV는 고정이고 되돌리기가 있습니다.
   - [저장]하면 `data/layout-edits.json`이 공개 저장소에 커밋되고, GitHub Actions(`rebuild-layout.yml`)가 지도·게임 맵을 다시 만듭니다. 맵 검사에 실패하면 반영하지 않습니다.
   - 빌드 도구는 `school_layout.json` 위에 `layout-edits.json`을 덮어 읽습니다(`school_art.load_layout`).
   - 사용법: `docs/EDITOR-GUIDE.md`. 확인: `tests/editor_check.cjs`(스크린샷 `43~45`).
+- **오늘의 서라벌 퀴즈(`js/quiz.js`, 진입 버튼 없음):** 하루 3문제(학교 장소 2문제는 places.json에서 자동, 경주·신라 상식 1문제). 같은 날에는 같은 문제가 나오고, 결과는 이 기기에만 저장합니다. 지금은 주소 `?quiz`로만 열 수 있습니다. 확인: `tests/quiz_check.cjs`
 - **저장:** 이 기기 localStorage에만 익명으로 저장합니다(도감, 최고 기록, 캐릭터). 메뉴에서 지울 수 있습니다.
 
 ## 4. 학교 전체 지도

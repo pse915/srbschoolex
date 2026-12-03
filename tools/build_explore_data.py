@@ -519,6 +519,11 @@ def build():
     add_english(data, layout)
     # ---------- write ----------
     write(OUT / 'data' / 'places.json', data)
+    layout['geometry'] = {                              # 수정 모드가 브라우저에서 평면도를 그대로 그리는 데 쓰는 치수 (m)
+        'D': SA.D, 'L1': SA.L1, 'L2': SA.L2, 'OUTER_W': SA.OUTER_W, 'CORR_W': SA.CORR_W, 'WEST_X0': SA.WEST_X0,
+        'anchors': {k: list(v) for k, v in SA.ANCHOR_POS.items()},
+        'wingRange': {k: list(v) for k, v in SA.WING_RANGE.items()},
+    }
     write(OUT / 'data' / 'layout.json', layout)        # 수정 모드가 읽는 현재 배치 (선생님 수정 반영)
     mdir = OUT / 'data' / 'maps'
     if mdir.exists():

@@ -28,31 +28,38 @@ const OUT='docs/screenshots-explore', URL_=(process.env.EXPLORE_URL||'http://127
  await page.locator('#modalActions button',{hasText:'들어가기'}).click();
  await page.waitForFunction(()=>SRB.ED.open&&document.querySelectorAll('.ed-item').length>5);
  await page.screenshot({path:`${OUT}/43-editor.png`});
- // 2층: drag "1-1" to the front of 본관 바깥쪽 row
+ // 2층 plan: drag 1학년 1반 (main inner) to the main outer row, just after the restroom at the west end
  await page.locator('#edTabs button[data-floor="2"]').click();
- const box=n=>page.locator('.ed-item',{hasText:new RegExp('^'+n+'(×|고정)')}).first();
- const it=page.locator('.ed-row[data-row="0"] .ed-item').nth(2);
- assert.match(await it.innerText(),/1학년 1반/);
- const a=await it.boundingBox(), target=await page.locator('.ed-row[data-row="1"] .ed-item').nth(0).boundingBox();
+ const K=k=>page.locator(`#edPlan .ed-item[data-key="${k}"]`);
+ assert.match(await K('room-2-0').innerText(),/1학년 1반/);
+ const a=await K('room-2-0').boundingBox(), wc=await K('room-2-14').boundingBox();
  await page.mouse.move(a.x+a.width/2,a.y+a.height/2);await page.mouse.down();
- await page.mouse.move(a.x+30,a.y+40,{steps:5});await page.mouse.move(target.x+4,target.y+target.height/2,{steps:10});
+ await page.mouse.move(a.x+20,a.y-20,{steps:5});await page.mouse.move(wc.x+wc.width+3,wc.y+wc.height/2,{steps:10});
  await page.mouse.up();
  let st=await page.evaluate(()=>SRB.ED.state());
- assert.equal(st.floors[2].main.outer[0].id,'room-2-0','moved to the outer row');
+ assert.equal(st.floors[2].main.outer[1].id,'room-2-0','moved into the outer row after the restroom');
  assert.ok(!st.floors[2].main.inner.some(x=>x.id==='room-2-0'));
+ // west wing: drag a room down past the west stair (vertical move)
+ const w0=await K('room-2-7').boundingBox(), ws=await K('westMidStair').boundingBox();
+ await page.mouse.move(w0.x+w0.width/2,w0.y+w0.height/2);await page.mouse.down();
+ await page.mouse.move(w0.x+w0.width/2,ws.y+ws.height+6,{steps:12});await page.mouse.up();
+ st=await page.evaluate(()=>SRB.ED.state());
+ const wi=st.floors[2].west.inner.map(x=>x.id||x.anchor);
+ assert.ok(wi.indexOf('room-2-7')>wi.indexOf('westMidStair'),'west move: '+wi.join(','));
  // locked stair does not move
- const lk=page.locator('.ed-row[data-row="0"] .ed-item.locked').first(), lb=await lk.boundingBox();
+ const lb=await K('cornerStair').boundingBox();
  await page.mouse.move(lb.x+10,lb.y+20);await page.mouse.down();await page.mouse.move(lb.x+200,lb.y+20,{steps:8});await page.mouse.up();
  st=await page.evaluate(()=>SRB.ED.state());
  assert.equal(st.floors[2].main.inner[0].anchor,'cornerStair','locked stays');
  // select + rename + resize with the handle
- await page.locator('.ed-row[data-row="1"] .ed-item').nth(0).click();
+ await K('room-2-0').click();
  await page.locator('#edName').fill('과학 탐구실');
  const h=await page.locator('.ed-handle').boundingBox();
  await page.mouse.move(h.x+h.width/2,h.y+h.height/2);await page.mouse.down();await page.mouse.move(h.x+h.width/2+90,h.y+h.height/2,{steps:6});await page.mouse.up();
  st=await page.evaluate(()=>SRB.ED.state());
- assert.equal(st.floors[2].main.outer[0].name,'과학 탐구실');
- assert.ok(st.floors[2].main.outer[0].span>1.2,'bigger: '+st.floors[2].main.outer[0].span);
+ const r0=st.floors[2].main.outer.find(x=>x.id==='room-2-0');
+ assert.equal(r0.name,'과학 탐구실');
+ assert.ok(r0.span>1.2,'bigger: '+r0.span);
  await page.screenshot({path:`${OUT}/44-editor-edit.png`});
  // add a room, undo it
  const n0=st.floors[2].main.outer.length;
@@ -61,22 +68,24 @@ const OUT='docs/screenshots-explore', URL_=(process.env.EXPLORE_URL||'http://127
  await page.locator('.ed-bar button',{hasText:'되돌리기'}).click();
  assert.equal((await page.evaluate(()=>SRB.ED.state())).floors[2].main.outer.length,n0);
  assert.match(await page.locator('#edStatus').innerText(),/저장 안 된 변경/);
- // touch drag on the tablet: move 1-2 one place right
- const t1=await page.locator('.ed-row[data-row="0"] .ed-item').nth(1).boundingBox();
+ // touch drag on the tablet: move 1학년 2반 east past the 1학년 교무실
+ const t1=await K('room-2-1').boundingBox(), t2=await K('room-2-5').boundingBox();
  const cdp=await ctx.newCDPSession(page);
  const tp=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
- await tp('touchStart',t1.x+t1.width/2,t1.y+30);
- for(let k=1;k<=10;k++) await tp('touchMove',t1.x+t1.width/2+k*(t1.width*0.12),t1.y+30);
+ await tp('touchStart',t1.x+t1.width/2,t1.y+t1.height/2);
+ for(let k=1;k<=10;k++) await tp('touchMove',t1.x+t1.width/2+k*((t2.x+t2.width*0.8)-(t1.x+t1.width/2))/10,t1.y+t1.height/2);
  await tp('touchEnd');
  st=await page.evaluate(()=>SRB.ED.state());
- assert.equal(st.floors[2].main.inner[2].id,'room-2-1','touch drag reorders');
+ const mi=st.floors[2].main.inner.map(x=>x.id||x.anchor);
+ assert.ok(mi.indexOf('room-2-1')>mi.indexOf('room-2-5'),'touch drag reorders: '+mi.join(','));
+ assert.deepEqual(await page.evaluate(()=>SRB.ED.planErrors()),[]);
  // save -> PUT data/layout-edits.json to the layout repo
  await page.locator('.ed-foot button',{hasText:'저장'}).click();
  await page.waitForFunction(()=>/저장했어요/.test(document.getElementById('modalTitle').textContent));
  assert.equal(puts.length,1);
  assert.match(puts[0].url,/repos\/pse915\/srbschoolex\/contents\/data\/layout-edits\.json/);
  const saved=JSON.parse(Buffer.from(puts[0].body.content,'base64').toString('utf8'));
- assert.equal(saved.floors['2'].main.outer[0].name,'과학 탐구실');
+ assert.ok(saved.floors['2'].main.outer.some(x=>x.name==='과학 탐구실'));
  assert.equal(puts[0].body.branch,'main');
  await page.screenshot({path:`${OUT}/45-editor-saved.png`});
  await page.locator('#modalActions button').first().click();
@@ -91,7 +100,7 @@ const OUT='docs/screenshots-explore', URL_=(process.env.EXPLORE_URL||'http://127
  await p2.locator('#modalActions button',{hasText:'들어가기'}).click();
  await p2.waitForFunction(()=>SRB.ED.open);
  await p2.locator('#edTabs button[data-floor="2"]').click();
- await p2.locator('.ed-row[data-row="0"] .ed-item').nth(2).click();
+ await p2.locator('#edPlan .ed-item[data-key="room-2-0"]').click();
  await p2.locator('#edName').fill('과학 탐구실');
  await p2.locator('.ed-foot button',{hasText:'저장'}).click();
  await p2.waitForFunction(()=>/이 기기에 저장했어요/.test(document.getElementById('modalTitle').textContent));

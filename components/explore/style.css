@@ -199,3 +199,26 @@ button.go{border:0;min-height:0;cursor:pointer}
 .wx-day{font-size:14px;color:#5a5068}
 @media (max-width:760px),(max-height:560px){.weather{top:12px;right:10px;padding:6px 10px}.wx-icon{font-size:30px;margin-right:8px}.wx-now{font-size:18px}.wx-day,.wx-where{font-size:12px}}
 @media (max-height:950px){.weather{top:12px;right:12px;padding:6px 12px 6px 10px}.wx-icon{font-size:30px;margin-right:8px}.wx-now{font-size:19px}.wx-day,.wx-where{font-size:12px}.half-play .half-in{padding-top:52px}}
+/* 수정 모드: 실제 ┌자 평면도 위에서 끌기 */
+.ed-rows{position:relative;padding:0}
+.ed-plan{position:relative;width:100%}
+.ed-bldg{position:absolute;background:#fbf8f2;border:3px solid #c96a5a;box-sizing:border-box}
+.ed-corr{position:absolute;background:#fff;color:#b8ab9a;font-size:12px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+.ed-cornergap{position:absolute;background:#f1ece2}
+.ed-window{position:absolute;background:repeating-linear-gradient(180deg,#c96a5a 0,#c96a5a 10px,#9fd0f0 10px,#9fd0f0 22px)}
+.ed-plan .ed-item{position:absolute;margin:0;height:auto;border-width:2px;border-color:#c96a5a;border-radius:2px}
+.ed-plan .ed-item.locked{background:repeating-linear-gradient(90deg,#efe8dc 0,#efe8dc 4px,#e2d8c8 4px,#e2d8c8 8px);border-color:#a89a88}
+.ed-plan .ed-item.west.locked{background:repeating-linear-gradient(0deg,#efe8dc 0,#efe8dc 4px,#e2d8c8 4px,#e2d8c8 8px)}
+.ed-plan .ed-item.sel{border-color:#1e6fd0;border-width:3px}
+.ed-handle.west{right:auto;left:50%;top:auto;bottom:-16px;margin:0 0 0 -22px;width:44px;height:30px;line-height:30px;cursor:ns-resize}
+.ed-plan .ed-mark{position:absolute;background:#1e6fd0;border-radius:3px;z-index:6}
+.ed-errs p{color:#b03a2e;font-weight:700;margin:6px 14px}
+/* 오늘의 서라벌 퀴즈 */
+.quiz-n{color:var(--muted);font-weight:700;margin:0 0 4px}
+.quiz-q{font-size:22px;font-weight:800;margin:0 0 14px;line-height:1.35}
+.quiz-opts button{display:block;width:100%;margin:0 0 8px;font-size:19px;text-align:left;padding:12px 14px}
+.quiz-opts button.right{background:#d8f0dc;border-color:#2f8a5e}
+.quiz-opts button.wrong{background:#fbe0dc;border-color:#b03a2e}
+.quiz-fb{min-height:1.3em;font-weight:700}.quiz-fb.ok{color:#22704b}.quiz-fb.no{color:#b03a2e}
+.quiz-next{margin-top:6px;font-size:18px}
+.quiz-score{font-size:48px;font-weight:900;color:var(--brick-d);margin:0;text-align:center}
