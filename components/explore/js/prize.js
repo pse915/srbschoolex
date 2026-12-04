@@ -70,11 +70,12 @@
   };
 
   /* ---------- 학생: 학번·이름 ---------- */
-  P.form = function (places, done) {
+  P.form = function (places, done, studentId) {
     var w = U.el('div', { 'class': 'prize-form' });
     w.appendChild(U.el('p', { 'class': 'prize-big' }, '장소 ' + places + '곳을 모두 탐방했어요! 축하해요!'));
     w.appendChild(U.el('p', null, '상품을 받을 수 있도록 학번과 이름을 적어 주세요.'));
     var num = U.el('input', { type: 'text', inputmode: 'numeric', maxlength: '8', autocomplete: 'off', placeholder: '학번 (예: 10203)', 'aria-label': '학번' });
+    if (studentId) num.value = studentId;
     var name = U.el('input', { type: 'text', maxlength: '20', autocomplete: 'off', placeholder: '이름', 'aria-label': '이름' });
     var msg = U.el('p', { 'class': 'prize-msg' });
     w.appendChild(U.el('label', null, '학번')); w.appendChild(num);

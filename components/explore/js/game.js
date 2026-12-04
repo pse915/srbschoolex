@@ -94,20 +94,34 @@
   G.pickSeason = pickSeason;
   function titleNote() {
     var n = Object.keys(G.save.cards).length;
-    if (complete()) { U.$('titleNote').textContent = '장소를 모두 찾았어요! 눌러서 학번과 이름을 적어 주세요.'; return; }
-    U.$('titleNote').textContent = n ? '지금까지 모은 장소 카드 ' + n + ' / ' + gamePlaces.length + '장' : '장소 ' + gamePlaces.length + '곳이 기다리고 있어요.';
+    U.$('titleNote').textContent = '입장 퀴즈 3문제를 풀고 학번을 넣으면 시작해요. 장소 ' + gamePlaces.length + '곳이 기다리고 있어요.';
   }
   G.start = function () {
+    if (U.modalOpen()) return;
+    if (!SRB.ST.id) {                                   // 입장 퀴즈 3문제 → 학번 → 그 학번의 기록으로 시작
+      var avatar = G.save.avatar;
+      SRB.ST.begin(function (s) { s.avatar = avatar; G.save = s; U.save(s); updateCount(); play(); });
+      return;
+    }
+    play();
+  };
+  function play() {
     U.$('title').hidden = true; U.$('play').hidden = false; E.resize();
     E.avatar = G.save.avatar; G.save.plays += 1; U.save(G.save);
     var s = G.data.school.entrance;
     E.loadMap('school', [s.x, s.y + 2]).then(function () {
       E.paused = false;
-      if (complete()) prize(); else U.toast('중앙현관 앞이에요. 학교 곳곳을 찾아가 보세요!');
+      var who = SRB.ST.info ? SRB.ST.info.text + ' · ' : '';
+      if (complete() && !G.save.prized) prize();
+      else if (complete()) U.toast(who + '장소를 모두 찾았어요! 자유롭게 둘러보세요.');
+      else U.toast(who + '장소 카드 ' + Object.keys(G.save.cards).length + ' / ' + gamePlaces.length + ' · 학교 곳곳을 찾아가 보세요!');
+      SRB.ST.sync(true);
     });
-  };
+  }
   G.toTitle = function () {
-    stopMission(); E.paused = true; U.$('play').hidden = true; U.$('title').hidden = false; titleNote(); markAvatar(); SRB.TF.start();
+    stopMission(); E.paused = true; U.$('play').hidden = true;
+    SRB.ST.logout(); var av = G.save.avatar; G.save = U.load(); G.save.avatar = av; updateCount();   // 다음 학생은 다시 퀴즈·학번부터
+    U.$('title').hidden = false; titleNote(); markAvatar(); SRB.TF.start();
   };
 
   /* ---------- map events ---------- */
@@ -150,7 +164,7 @@
   function arrive(id) {
     var p = places[id]; if (!p) return;
     var fresh = p.game && !G.save.cards[id];
-    if (fresh) { G.save.cards[id] = Date.now(); U.save(G.save); updateCount(); }
+    if (fresh) { G.save.cards[id] = Date.now(); U.save(G.save); updateCount(); SRB.ST.sync(); }
     var hit = missionHit(id);
     if (fresh && complete()) { prize(); return; }         // 마지막 장소: 학번·이름 받기
     if (fresh) showCard(p, hit);
@@ -180,7 +194,7 @@
   // 모두 찾으면: 학번·이름 → GitHub 기록 → "2층 교무실 선생님에게 찾아가세요" → 카드를 비우고 처음 화면(다음 학생 차례)
   function prize() {
     stopMission();
-    SRB.P.form(gamePlaces.length, function () { G.save.cards = {}; U.save(G.save); updateCount(); G.toTitle(); });
+    SRB.P.form(gamePlaces.length, function () { G.save.prized = true; U.save(G.save); SRB.ST.sync(true); G.toTitle(); }, SRB.ST.id);
   }
   G.complete = complete;
   function updateCount() { U.$('bookCount').textContent = Object.keys(G.save.cards).length + '/' + gamePlaces.length; }
@@ -291,7 +305,7 @@
   /* ---------- menu ---------- */
   function menu() {
     var w = U.el('div');
-    w.appendChild(U.el('p', null, '장소 카드 ' + Object.keys(G.save.cards).length + ' / ' + gamePlaces.length + ' · 이 기기에만 저장돼요(서버 저장 없음).'));
+    w.appendChild(U.el('p', null, (SRB.ST.info ? SRB.ST.info.text + ' · ' : '') + '장소 카드 ' + Object.keys(G.save.cards).length + ' / ' + gamePlaces.length + ' · 학번별로 저장돼요.'));
     U.modal('메뉴', w, [
       { label: '찾아가기 제한 시간: ' + (G.save.timer ? '켜짐' : '꺼짐'), keep: true, fn: function () { G.save.timer = !G.save.timer; U.save(G.save); menu(); } },
       { label: '계절: ' + U.SEASON_KO[U.season] + (U.seasonPick === 'auto' ? '(자동)' : '') + ' → ' + U.SEASON_KO[U.SEASONS[(U.SEASONS.indexOf(U.season) + 1) % 4]], keep: true, fn: function () {

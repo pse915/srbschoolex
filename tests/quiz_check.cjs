@@ -10,7 +10,7 @@ const OUT='docs/screenshots-explore', URL_=(process.env.EXPLORE_URL||'http://127
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(URL_+'/');await page.waitForFunction(()=>window.__explore);
  await page.evaluate(()=>localStorage.clear());
- assert.equal(await page.locator('text=퀴즈').count(),0,'no entry button on the title');
+ assert.equal(await page.locator('button:has-text("퀴즈")').count(),0,'no entry button on the title');
  // same day -> same questions, different day -> different
  const same=await page.evaluate(()=>JSON.stringify(SRB.Q.questions())===JSON.stringify(SRB.Q.questions()));
  assert.ok(same);

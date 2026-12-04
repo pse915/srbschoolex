@@ -114,7 +114,7 @@
     }, function (er) { status(); U.modal('GitHub 저장 실패', '이 기기에는 저장됐어요. GitHub에는 올리지 못했어요: ' + er.message); });
   }
   function resetAll() {
-    U.modal('처음 문제로', '기본 문제 12개로 되돌릴까요? ([저장]을 눌러야 확정돼요)', [{ label: '되돌리기', fn: function () {
+    U.modal('처음 문제로', '기본 문제(학칙·소지품·용의 복장)로 되돌릴까요? ([저장]을 눌러야 확정돼요)', [{ label: '되돌리기', fn: function () {
       items = SRB.Q.defaultBank().map(norm); touch(); render();
     } }, { label: '취소' }]);
   }

@@ -32,7 +32,7 @@ const KO={spring:'봄',summer:'여름',autumn:'가을',winter:'겨울'};
   await page.waitForTimeout(600);
   await page.screenshot({path:`${OUT}/title-${s}.png`});
   if(s==='spring') await page.screenshot({path:`${OUT}/${n++}-title-season.png`});
-  await page.locator('#btnStart').click();
+  await page.evaluate(()=>{SRB.ST.id='1115';SRB.ST.info=SRB.ST.parse('1115');}); await page.locator('#btnStart').click();
   await page.waitForFunction(()=>__explore.E.map&&__explore.E.map.id==='school'&&!__explore.E.paused);
   await page.waitForTimeout(700);
   const ok=await page.evaluate(s=>['terrain','trees','school','school-ground','school-annex'].every(k=>__explore.U.images[k+'-'+s]&&__explore.U.img(k==='trees'?'terrain':k)===__explore.U.images[(k==='trees'?'terrain':k)+'-'+s]),s);
@@ -47,7 +47,7 @@ const KO={spring:'봄',summer:'여름',autumn:'가을',winter:'겨울'};
  await page.goto(URL_+'/?season=spring');await page.waitForFunction(()=>window.__explore);
  assert.equal(await page.evaluate(()=>__explore.U.season),'spring');
  // game menu cycles the season
- await page.locator('#btnStart').click();await page.waitForFunction(()=>__explore.E.map&&!__explore.E.paused);
+ await page.evaluate(()=>{SRB.ST.id='1115';SRB.ST.info=SRB.ST.parse('1115');}); await page.locator('#btnStart').click();await page.waitForFunction(()=>__explore.E.map&&!__explore.E.paused);
  await page.locator('#btnMenu').click();
  await page.locator('.modal button',{hasText:'계절: 봄'}).click();
  await page.waitForFunction(()=>__explore.U.season==='summer');

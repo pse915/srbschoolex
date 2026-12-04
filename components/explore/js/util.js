@@ -77,7 +77,8 @@ window.SRB = SRB;
     return Math.floor(sec / 60) + ':' + ('0' + (sec % 60)).slice(-2);
   };
   // 기기에만 익명 저장 (서버 저장 없음)
-  var KEY = 'srb.explore.v1';
+  var BASE = 'srb.explore.v1', KEY = BASE;
+  U.setStudent = function (id) { KEY = id ? BASE + '.s' + id : BASE; };   // 학번마다 장소 카드를 따로 저장
   U.load = function () {
     try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) return s; } catch (e) {}
     return { v: 1, avatar: 0, cards: {}, best: null, plays: 0, timer: true };
