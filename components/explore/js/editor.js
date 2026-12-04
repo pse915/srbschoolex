@@ -129,6 +129,7 @@
     var head = U.el('header', { 'class': 'ed-head' });
     head.appendChild(U.el('b', { 'class': 'ed-title' }, '관리자 수정 모드'));
     head.appendChild(U.el('span', { 'class': 'ed-warn' }, '학생 화면에는 [저장] 후 1~2분 뒤에 반영돼요'));
+    head.appendChild(btn('학생 진척도', function () { SRB.PR.show(); }, 'ed-quiz ed-prog'));
     head.appendChild(btn('퀴즈 편집', function () { SRB.QE.show(); }, 'ed-quiz'));
     head.appendChild(btn('닫기', function () { ED.close(); }, 'ed-close'));
     root.appendChild(head);
