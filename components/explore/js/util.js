@@ -78,7 +78,10 @@ window.SRB = SRB;
   };
   // 기기에만 익명 저장 (서버 저장 없음)
   var BASE = 'srb.explore.v1', KEY = BASE;
-  U.setStudent = function (id) { KEY = id ? BASE + '.s' + id : BASE; };   // 학번마다 장소 카드를 따로 저장
+  // 학년도: 3월 1일부터 새 학년도 (2027년 2월은 2026학년도)
+  U.schoolYear = function (d) { d = d || new Date(); return d.getMonth() >= 2 ? d.getFullYear() : d.getFullYear() - 1; };
+  // 학번마다 장소 카드를 따로 저장. 학년도가 바뀌면(3월 1일) 같은 학번도 새로 시작
+  U.setStudent = function (id) { KEY = id ? BASE + '.y' + U.schoolYear() + '.s' + id : BASE; };
   U.load = function () {
     try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) return s; } catch (e) {}
     return { v: 1, avatar: 0, cards: {}, best: null, plays: 0, timer: true };

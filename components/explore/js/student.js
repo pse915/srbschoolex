@@ -83,6 +83,7 @@
     U.setStudent(p.id);
     var s = U.load();
     return remote(p.id).then(function (r) {
+      if (r && r['학년도'] && r['학년도'] !== U.schoolYear()) r = null;   // 지난 학년도 기록은 이어받지 않음
       if (r && r.cardIds) r.cardIds.forEach(function (id) { if (!s.cards[id]) s.cards[id] = Date.parse(r['마지막 활동']) || 1; });
       if (r && r.prized) s.prized = true;
       s.quizzes = (s.quizzes || (r && r.quizzes) || []).concat([{ at: stamp(), score: quiz.score, total: quiz.total }]).slice(-30);
@@ -107,7 +108,7 @@
     var G = SRB.G, s = G.save, p = ST.info, ids = Object.keys(s.cards);
     var all = G.data.places.filter(function (x) { return x.game; });
     return {
-      '학번': p.id, '학년': p.grade, '반': p.cls, '번호': p.num,
+      '학번': p.id, '학년도': U.schoolYear(), '학년': p.grade, '반': p.cls, '번호': p.num,
       '찾은 장소 수': ids.length, '전체 장소 수': all.length, '모두 찾음': ids.length >= all.length,
       '찾은 장소': all.filter(function (x) { return s.cards[x.id]; }).map(function (x) { return x.label; }),
       '처음 시작': s.first || '', '마지막 활동': stamp(), '플레이 횟수': s.plays || 0,

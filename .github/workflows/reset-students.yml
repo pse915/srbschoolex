@@ -1,0 +1,35 @@
+# 매년 3월 1일(한국 시간 0시 무렵) 학번별 활동 기록(records/students/)을 지운다. 새 학년도 시작.
+# 지운 기록도 git 기록(커밋 내역)에는 남아 있어서 필요하면 되살릴 수 있다.
+name: reset student records (Mar 1)
+on:
+  schedule:
+    - cron: '10 15 28,29 2 *'   # UTC 2월 28·29일 15:10 = 한국 3월 1일 0:10 (아래에서 한국 날짜가 3월 1일인지 확인)
+  workflow_dispatch:
+    inputs:
+      force:
+        description: '날짜와 상관없이 지금 초기화 (yes)'
+        default: 'no'
+permissions:
+  contents: write
+  pages: write
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    steps:
+      - name: check date (KST Mar 1)
+        id: d
+        run: |
+          if [ "$(TZ=Asia/Seoul date +%m-%d)" = "03-01" ] || [ "${{ github.event.inputs.force }}" = "yes" ]; then echo "go=1" >> $GITHUB_OUTPUT; else echo "한국 날짜가 3월 1일이 아니라서 건너뜀"; fi
+      - uses: actions/checkout@v4
+        if: steps.d.outputs.go == '1'
+      - name: delete records/students
+        if: steps.d.outputs.go == '1'
+        run: |
+          if [ -z "$(ls records/students/*.json 2>/dev/null)" ]; then echo "지울 기록 없음"; exit 0; fi
+          n=$(ls records/students/*.json | wc -l)
+          git rm -q records/students/*.json
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git commit -m "새 학년도: 학번별 활동 기록 ${n}개 초기화 ($(TZ=Asia/Seoul date +%Y-%m-%d))"
+          git push
+          curl -s -X POST -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" -H "Accept: application/vnd.github+json" https://api.github.com/repos/${{ github.repository }}/pages/builds || true
