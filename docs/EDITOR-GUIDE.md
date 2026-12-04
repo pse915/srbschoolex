@@ -66,3 +66,16 @@
 - 다른 기기에서 같은 학번을 넣으면 올라간 기록을 이어받습니다.
 - 문제는 [관리자] → [퀴즈 편집]에서 고칩니다(30문제).
 - **매년 3월 1일**(한국 시간 0시 무렵) `records/students/`의 학번별 기록이 자동으로 지워집니다(`.github/workflows/reset-students.yml`). 기기에 저장된 장소 카드도 학년도별로 따로 저장되므로, 3월 1일부터는 같은 학번도 새로 시작합니다. 지운 기록은 GitHub 커밋 내역에 남아 있어 필요하면 되살릴 수 있습니다. 지금 바로 초기화하려면 GitHub → Actions → "reset student records" → Run workflow에서 `yes`를 넣습니다.
+
+## 7. 처음 화면 급식 (나이스 열쇠 연결)
+처음 화면 날씨 옆에 서라벌여자중학교 급식이 나옵니다. 오후 2시가 지나면 다음 급식 날 메뉴를 보여 줍니다.
+
+![급식](screenshots-explore/51-title-meal.png)
+
+- GitHub가 매일 한국 시간 5시와 평일 11시에 나이스에서 급식을 받아 `components/explore/data/meal.json`에 저장합니다(`.github/workflows/meal.yml`).
+- **나이스 열쇠 넣는 법:** 열쇠는 코드에 넣지 않고 GitHub 비밀값으로 넣습니다.
+  1. https://github.com/pse915/srbschoolex/settings/secrets/actions 를 엽니다.
+  2. **New repository secret**을 누릅니다.
+  3. Name에 `NEIS_KEY`를 쓰고, Secret에 나이스 교육정보 개방 포털에서 받은 인증키를 붙여 넣은 뒤 **Add secret**을 누릅니다.
+  4. 바로 확인하려면 Actions → **fetch school meal** → **Run workflow**를 누릅니다. 초록 ✔가 뜨면 연결된 것입니다.
+- 열쇠가 없어도 동작하지만, 나이스가 열쇠 없는 호출을 적게 허용해서 가끔 실패할 수 있습니다.

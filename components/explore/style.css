@@ -238,3 +238,13 @@ button.go{border:0;min-height:0;cursor:pointer}
 .qe-q,.qe-why,.qe-right{width:100%}
 .qe-right input{border-color:#4a9a5a;background:#f0faf2}
 .qe-wrong{width:calc(33.33% - 6px)}
+/* 날씨 + 급식 (오른쪽 위, 나란히) */
+.info-box{position:absolute;top:22px;right:22px;z-index:2;display:-webkit-flex;display:flex;-webkit-align-items:stretch;align-items:stretch;gap:8px;pointer-events:none}
+.info-box .weather{position:static}
+.meal{padding:8px 12px;background:rgba(255,255,255,.94);border:2px solid #e4ddd0;border-radius:16px;box-shadow:0 3px 0 rgba(0,0,0,.06);text-align:left;color:var(--ink);max-width:190px}
+.ml-where{font-size:14px;color:var(--muted);font-weight:700}
+.ml-menu{font-size:14px;line-height:1.35;font-weight:700}
+.ml-kcal{font-size:12px;color:#5a5068}
+@media (max-height:950px){.info-box{top:12px;right:12px}.ml-where,.ml-menu{font-size:12px}.meal{padding:5px 10px;max-width:170px}}
+@media (max-width:760px),(max-height:560px){.info-box{top:10px;right:10px}.meal{display:none}}
+@media (max-height:950px) and (min-width:761px) and (min-height:561px){.half-play .half-in{padding-top:118px}}
