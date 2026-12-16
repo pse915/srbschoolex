@@ -137,7 +137,7 @@
     setCanvas(bw * k, bh * k);
     var px = function (tx) { return (tx * 32 - X0) / sc * k; }, py = function (ty) { return (ty * 32 - Y0) / sc * k; };
     view = { kind: 'school', px: px, py: py, k: k };
-    ctx.fillStyle = { spring: '#98bb82', summer: '#7fa36c', autumn: '#b2a872', winter: '#e3eaf1' }[U.season] || '#8dab78';
+    ctx.fillStyle = { spring: '#98bb82', summer: '#7fa36c', autumn: '#b2a872', winter: '#e3eaf1', christmas: '#f3e9e2' }[U.season] || '#8dab78';
     ctx.fillRect(0, 0, cv.width, cv.height);
     S.images.forEach(function (i) {
       var im = U.img(i.image); if (!im) return;

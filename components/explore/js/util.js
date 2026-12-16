@@ -32,31 +32,45 @@ window.SRB = SRB;
   };
   /* ---------- 계절 (봄·여름·가을·겨울 그림) ---------- */
   U.SEASONS = ['spring', 'summer', 'autumn', 'winter'];
-  U.SEASON_KO = { auto: '자동', spring: '봄', summer: '여름', autumn: '가을', winter: '겨울' };
+  U.SEASON_KO = { auto: '자동', spring: '봄', summer: '여름', autumn: '가을', winter: '겨울', christmas: '크리스마스' };
   U.SEASON_IMAGES = ['terrain', 'trees', 'school', 'school-ground', 'school-annex', 'school-gate-east', 'school-gate-north'];
   var SEASON_KEY = 'srb.explore.season';
+  // 크리스마스 테마 기간: 이 날짜 안에서는 '자동'이 크리스마스가 된다(내년에 또 쓰려면 날짜만 바꾸기)
+  U.XMAS = { from: 20261217, to: 20261231 };
+  U.isXmas = function (d) { d = d || new Date(); var n = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); return n >= U.XMAS.from && n <= U.XMAS.to; };
+  U.seasonList = function () { return U.isXmas() ? ['christmas'].concat(U.SEASONS) : U.SEASONS; };
   U.autoSeason = function (d) {           // 3~5월 봄, 6~8월 여름, 9~11월 가을, 12~2월 겨울
+    if (U.isXmas(d)) return 'christmas';
     var m = (d || new Date()).getMonth() + 1;
     return m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter';
   };
   U.seasonChoice = function () {          // 'auto' or a season; ?season=winter wins for this visit
     var q = /[?&]season=(\w+)/.exec(location.search);
-    if (q && U.SEASONS.indexOf(q[1]) >= 0) return q[1];
+    if (q && (q[1] === 'christmas' || U.SEASONS.indexOf(q[1]) >= 0)) return q[1];
+    if (U.isXmas()) return 'auto';         // 기간 중에는 전에 골라 둔 계절보다 크리스마스가 먼저
     try { var v = localStorage.getItem(SEASON_KEY); if (v && (v === 'auto' || U.SEASONS.indexOf(v) >= 0)) return v; } catch (e) {}
     return 'auto';
   };
   U.season = 'summer';
   U.loadSeason = function (s) {
+    if (s === 'christmas' && !U.images['xmas-tree']) return Promise.all([U.loadImage('xmas-tree'), U.loadImage('interior-tiles-christmas')]).then(function () { return loadSet(s); });
+    return loadSet(s);
+  };
+  function loadSet(s) {
     return Promise.all(U.SEASON_IMAGES.map(function (n) {
       return U.images[n + '-' + s] ? U.images[n + '-' + s] : U.loadImage(n + '-' + s);
     }));
-  };
+  }
   // choice: 'auto' | season. Loads that season's pictures, then switches.
   U.setSeason = function (choice, remember) {
-    if (remember) { try { localStorage.setItem(SEASON_KEY, choice); } catch (e) {} }
+    if (remember && !U.isXmas()) { try { localStorage.setItem(SEASON_KEY, choice); } catch (e) {} }
     var s = choice === 'auto' ? U.autoSeason() : choice;
     U.seasonPick = choice;
-    return U.loadSeason(s).then(function () { U.season = s; if (U.onSeason) U.onSeason(s); return s; });
+    return U.loadSeason(s).then(function () {
+      U.season = s; document.documentElement.className = s === 'christmas' ? 'xmas' : '';
+      if (U.onSeason) U.onSeason(s);
+      return s;
+    });
   };
   U.img = function (name) { return U.images[name + '-' + U.season] || U.images[name]; };
 

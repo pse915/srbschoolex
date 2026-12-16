@@ -8,6 +8,8 @@ const KO={spring:'봄',summer:'여름',autumn:'가을',winter:'겨울'};
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true});
  const page=await browser.newPage({viewport:{width:1280,height:800}});
+ // 크리스마스 기간(12/17~31)에는 테마가 먼저라서, 평소 계절 동작은 12월 1일로 고정해 확인한다
+ await page.addInitScript(()=>{const D=Date,sh=new D('2026-12-01T10:00:00').getTime()-D.now();window.Date=class extends D{constructor(...a){super(...(a.length?a:[D.now()+sh]))}static now(){return D.now()+sh}};});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
  await page.route('https://api.open-meteo.com/**',r=>r.fulfill({status:200,contentType:'application/json',
    body:JSON.stringify({current:{temperature_2m:3.4,weather_code:71,is_day:1},daily:{temperature_2m_max:[6.2],temperature_2m_min:[-2.1],precipitation_probability_max:[60]}})}));

@@ -283,3 +283,41 @@ button.go{border:0;min-height:0;cursor:pointer}
 .pr-bar span{position:relative;display:block;text-align:center;line-height:24px;font-size:13px;font-weight:800}
 .pr-empty{color:#6a6458;margin:12px 0}
 .pr-class.on,.pr-class.on b{color:var(--ink)}
+/* ---------- 크리스마스 테마 (html.xmas, 2026-12-17 ~ 12-31 자동) : 따뜻한 붉은색 + 크림 + 금색 ---------- */
+.xmas{
+  --cream:#fbeee2; --paper:#fffaf1; --ink:#4a1f22; --muted:#86595a;
+  --brick:#b01f2c; --brick-l:#cf3a3f; --brick-d:#7d1420; --canopy:#5a1a22; --vault:#c0563f; --hedge:#2b6a43;
+  --line:#ecd0bd; --shadow:0 6px 18px rgba(96,18,26,0.2);
+}
+.xmas .title-screen{background:#b3222e}
+.xmas .half-play,.xmas .half-play.season-christmas{background:#b3222e;color:#fff6e6;border-right-color:#f3b93c;box-shadow:none}
+.xmas .half-play h1{text-shadow:0 4px 0 #7d1420}
+.xmas .half-play small,.xmas .half-play .note{color:#ffe4d2}
+.xmas .season-line{color:#ffd978}
+.xmas .go-play{background:#f3b93c;color:#6d1019;box-shadow:0 4px 0 #a86a14}
+.xmas .prize-badge{background:#fff6e6;color:#a51b28;border-color:#f3b93c;box-shadow:0 4px 0 #7d1420}
+.xmas .seasons button{opacity:1;background:#fff6e6}
+.xmas .seasons .ss-auto.on{background:#f3b93c;border-color:#ffe3a0;color:#6d1019}
+.xmas .avatars button{border-color:#f3b93c;box-shadow:0 2px 0 #7d1420}
+.xmas .avatars button.on{background:#ffdf95;border-color:#fff6e6}
+.xmas .half-guide{background:#861521;color:#fff6e6}
+.xmas .half-guide small{color:#ffdccb}
+.xmas .go-guide{background:#fff6e6;color:#8c1521}
+.xmas .guide-pin{width:108px;height:108px;padding:20px 32px;border-radius:54px;background:#fff6e6;box-shadow:0 0 0 4px #f3b93c}
+.xmas .admin-btn{background:#fff6e6;color:#7d1420;border-color:#f3b93c}
+.xmas .title-screen>.info-box{top:26px;z-index:4}
+.xmas .weather,.xmas .meal{background:#fff8ec;border-color:#f3b93c}
+.xmas .wx-day,.xmas .ml-kcal{color:#86595a}
+.xmas .seal{background:#b01f2c}
+.xmas #mini{border-color:#f3b93c}
+.xmas .toast{background:rgba(125,20,32,.94)}
+.xmas .modal{background:rgba(70,12,20,.55)}
+.xmas .sheet{border-color:#b01f2c;box-shadow:0 0 0 3px #f3b93c,var(--shadow)}
+.xmas .map-head{background:#b01f2c;border-bottom-color:#f3b93c}
+.xmas .map-head h2,.xmas .lang span.on{color:#fff6e6}
+.xmas .map-head .lang{background:#8c1521;color:#ffe4d2}
+.xmas .map-head button.on,.xmas .map-head button[aria-selected=true]{background:#f3b93c;color:#6d1019}
+.xmas .map-stage{background:#f6e0d2}
+.xmas .ed-head{background:#8c1521}
+@media (max-height:950px) and (min-width:761px) and (min-height:561px){.xmas .half-play .half-in{padding-top:190px}}
+@media (max-height:850px) and (min-width:761px) and (min-height:561px){.xmas .title-scene{height:84px}.xmas .half-play .half-in{padding-bottom:90px}.xmas .half h1{font-size:54px;margin-bottom:18px}}

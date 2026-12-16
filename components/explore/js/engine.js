@@ -31,6 +31,7 @@
     return U.getJSON('data/maps/' + id + '.json').then(function (m) { cache[id] = m; return m; });
   };
   function walkable(m, tx, ty) {
+    if (treeOn(m) && ty === E.XTREE.y && (tx === E.XTREE.x || tx === E.XTREE.x + 1)) return false;
     return tx >= 1 && ty >= 1 && tx < m.width - 1 && ty < m.height - 1 && !m.solid[ty * m.width + tx];
   }
   E.walkable = function (tx, ty) { return E.map ? walkable(E.map, tx, ty) : false; };
@@ -200,21 +201,72 @@
     ctx.drawImage(a[0], (j % 4) * cw, Math.floor(j / 4) * ch, cw, ch, x, y, o.w, o.h);
   }
   function drawActor(img, sx, sy, fx, fy) {
-    if (img) ctx.drawImage(img, sx, sy, 32, 48, Math.round(fx - camera.x - 16), Math.round(fy - camera.y - 44), 32, 48);
+    if (!img) return;
+    var x = Math.round(fx - camera.x - 16), y = Math.round(fy - camera.y - 44);
+    ctx.drawImage(img, sx, sy, 32, 48, x, y, 32, 48);
+    if (U.season === 'christmas') E.santaHat(ctx, img, sx, sy, x, y, img === U.images.avatars ? Math.floor(sy / 48) % 4 : 0);
   }
+  /* ---------- 크리스마스: 산타 모자, 큰 트리, 전구 줄 ---------- */
+  // r 빨강 d 그늘 l 밝은 빨강 w 흰 털 g 털 그늘
+  var HAT = ['.......rr.....', '.....rllrr....', '....rllrrrr...', '...rllrrrrdd..', '...rlrrrrrddww', '..rllrrrrrrdwg', '.wwwwwwwwwwww.', '.gwwwwwwwwwwg.'];
+  var HATC = { r: '#d3202f', d: '#96141f', l: '#f0584f', w: '#fffaf2', g: '#e4cfc6' }, heads = {};
+  function headOf(img, sx, sy) {                         // 머리 꼭대기 줄과 가운데 (그림마다 한 번만 계산)
+    var key = img.src + sx + ',' + sy; if (heads[key]) return heads[key];
+    var c = document.createElement('canvas'); c.width = 32; c.height = 48;
+    var x = c.getContext('2d'); x.drawImage(img, sx, sy, 32, 48, 0, 0, 32, 48);
+    var d = x.getImageData(0, 0, 32, 48).data, top = -1, lo = 32, hi = 0;
+    for (var j = 0; j < 48 && (top < 0 || j < top + 6); j++) {
+      var n = 0; for (var i = 0; i < 32; i++) if (d[(j * 32 + i) * 4 + 3] > 120) { n++; if (top >= 0 || n > 3) { lo = Math.min(lo, i); hi = Math.max(hi, i); } }
+      if (top < 0 && n > 5) top = j;
+    }
+    return (heads[key] = { top: Math.max(0, top), mid: Math.round((lo + hi) / 2) });
+  }
+  E.santaHat = function (c, img, sx, sy, x, y, dir) {
+    var h = headOf(img, sx, sy), flip = dir === 2;       // 오른쪽을 볼 때는 방울이 뒤(왼쪽)로
+    for (var j = 0; j < HAT.length; j++) for (var i = 0; i < 14; i++) {
+      var k = HATC[HAT[j].charAt(flip ? 13 - i : i)]; if (!k) continue;
+      c.fillStyle = k; c.fillRect(x + h.mid - 7 + i, y + Math.max(0, h.top - 4) + j, 1, 1);
+    }
+  };
+  E.XTREE = { x: 70, y: 56 };                            // 중앙현관 앞 큰 트리 밑동(두 칸)
+  function treeOn(m) { return m && m.id === 'school' && U.season === 'christmas'; }
+  var BULB = ['#ff5a4f', '#ffd25a', '#fff1cf', '#ff9a3c'];
+  E.lights = function (c, W, y, span, sag, size, t) {    // 화면 위쪽 전구 줄 (반짝임)
+    var n = Math.ceil(W / span), k = 0;
+    for (var i = 0; i < n; i++) for (var x = 0; x < span; x += size) {
+      var u = x / span, yy = Math.round((y + sag * 4 * u * (1 - u)) / size) * size, px = i * span + x;
+      c.fillStyle = (x / size) % 2 ? '#1e4d31' : '#2f6b45'; c.fillRect(px, yy, size, size); c.fillRect(px, yy + size, size, size);
+      if ((x / size) % 9 === 4) {
+        var on = Math.sin(t * 2.2 + k * 1.9) > -0.35; c.fillStyle = BULB[k++ % 4];
+        if (on) { c.globalAlpha = 0.22; c.beginPath(); c.arc(px + size, yy + size * 3.5, size * 4, 0, 7); c.fill(); }
+        c.globalAlpha = on ? 1 : 0.55; c.fillRect(px, yy + size * 2, size * 2, size * 3); c.globalAlpha = 1;
+      }
+    }
+  };
+  function treeGlow(c, x, y, t) {                        // 큰 트리의 반짝이는 전구와 별빛
+    c.globalAlpha = 0.16 + 0.07 * Math.sin(t * 2); c.fillStyle = '#ffd98a';
+    c.beginPath(); c.arc(x + 72, y + 8, 20, 0, 7); c.fill();
+    for (var i = 0; i < 22; i++) {
+      var h = 30 + (i * 37) % 140, w = (h - 8) * 0.34, px = x + 72 + Math.sin(i * 2.4) * w;
+      c.globalAlpha = Math.max(0, Math.sin(t * 2.6 + i * 1.7)); c.fillStyle = BULB[i % 4]; c.fillRect(Math.round(px), y + h, 2, 2);
+    }
+    c.globalAlpha = 1;
+  }
+  E.treeGlow = treeGlow;
   function label(text, x, y, strong) {
     ctx.font = (strong ? 'bold ' : '') + '12px "Malgun Gothic","Apple SD Gothic Neo",sans-serif';
     var w = ctx.measureText(text).width + 10, lx = Math.round(x - camera.x - w / 2), ly = Math.round(y - camera.y);
-    ctx.fillStyle = strong ? 'rgba(150,72,58,0.93)' : 'rgba(70,60,82,0.85)'; ctx.fillRect(lx, ly - 13, w, 17);
+    ctx.fillStyle = U.season === 'christmas' ? (strong ? 'rgba(176,31,44,0.95)' : 'rgba(109,16,25,0.88)') : strong ? 'rgba(150,72,58,0.93)' : 'rgba(70,60,82,0.85)'; ctx.fillRect(lx, ly - 13, w, 17);
     ctx.fillStyle = '#fff'; ctx.fillText(text, lx + 5, ly);
   }
   // teal room plate above a door (like the real signs in the corridor)
   function sign(text, x, y) {
     ctx.font = 'bold 9px "Malgun Gothic","Apple SD Gothic Neo",sans-serif';
     var w = Math.ceil(ctx.measureText(text).width) + 8, lx = Math.round(x - camera.x - w / 2), ly = Math.round(y - camera.y);
-    ctx.fillStyle = '#0f5f5c'; ctx.fillRect(lx - 1, ly - 1, w + 2, 15);
-    ctx.fillStyle = '#17837f'; ctx.fillRect(lx, ly, w, 13);
-    ctx.fillStyle = '#5fb8b2'; ctx.fillRect(lx, ly, w, 1);
+    var red = U.season === 'christmas';
+    ctx.fillStyle = red ? '#6d1019' : '#0f5f5c'; ctx.fillRect(lx - 1, ly - 1, w + 2, 15);
+    ctx.fillStyle = red ? '#b01f2c' : '#17837f'; ctx.fillRect(lx, ly, w, 13);
+    ctx.fillStyle = red ? '#f3b93c' : '#5fb8b2'; ctx.fillRect(lx, ly, w, 1);
     ctx.fillStyle = '#fff'; ctx.fillText(text, lx + 4, ly + 10);
   }
   function draw() {
@@ -224,7 +276,7 @@
     camera.y = m.height * T <= H ? (m.height * T - H) / 2 : Math.max(0, Math.min(m.height * T - H, p.y - H * 0.55));
     camera.x = Math.round(camera.x); camera.y = Math.round(camera.y);
     ctx.fillStyle = '#263b3c'; ctx.fillRect(0, 0, W, H);
-    var terr = U.img('terrain'), inter = U.images['interior-tiles'];
+    var terr = U.img('terrain'), inter = U.img('interior-tiles');
     var x0 = Math.max(0, Math.floor(camera.x / T)), y0 = Math.max(0, Math.floor(camera.y / T));
     var x1 = Math.min(m.width, Math.ceil((camera.x + W) / T) + 1), y1 = Math.min(m.height, Math.ceil((camera.y + H) / T) + 1);
     for (var ty = y0; ty < y1; ty++) for (var tx = x0; tx < x1; tx++) {
@@ -243,6 +295,10 @@
       var v = n.variant % 35;
       list.push({ y: n.y * T + 24, fn: function () { drawActor(U.images.npcs, (v % 7) * 32, Math.floor(v / 7) * 48, n.x * T + 16, n.y * T + 24); } });
     });
+    if (treeOn(m)) list.push({ y: E.XTREE.y * T + 26, fn: function () {
+      var bx = (E.XTREE.x + 1) * T - 72 - camera.x, by = E.XTREE.y * T + 30 - 200 - camera.y;
+      ctx.drawImage(U.images['xmas-tree'], bx, by); treeGlow(ctx, bx, by, performance.now() / 1000);
+    } });
     list.push({ y: p.y, fn: function () {
       ctx.fillStyle = 'rgba(36,55,47,0.27)'; ctx.beginPath(); ctx.ellipse(p.x - camera.x, p.y - camera.y, 11, 4, 0, 0, 7); ctx.fill();
       drawActor(U.images.avatars, (p.moving ? Math.floor(p.anim) % 4 : 0) * 32, (E.avatar * 4 + p.dir) * 48, p.x, p.y);
@@ -267,6 +323,10 @@
       if (Math.abs(n.x * T - p.x) < 220 && Math.abs(n.y * T - p.y) < 180) label(n.name, n.x * T + 16, n.y * T - 26);
     });
     if (m.kind === 'outside') weather(W, H);
+    if (U.season === 'christmas') {
+      ctx.fillStyle = m.kind === 'outside' ? 'rgba(255,140,90,0.03)' : 'rgba(255,110,60,0.06)'; ctx.fillRect(0, 0, W, H);
+      E.lights(ctx, W, 0, 90, 5, 1, performance.now() / 1000);
+    }
     if (E.extraDraw) E.extraDraw(ctx, camera);
     drawMini();
   }
@@ -294,13 +354,15 @@
   /* ---------- 계절 날씨: 봄 꽃잎, 여름 햇살, 가을 낙엽, 겨울 눈 (outdoors only) ---------- */
   var MINI = {
     spring: { w0: '#93b97c', s0: '#5d7a55' }, summer: { w0: '#6c9a5c', s0: '#3f5f3e' },
-    autumn: { w0: '#aca56c', s0: '#8a5a3a', w48: '#e2d3b0' }, winter: { w0: '#e6edf3', s0: '#b9c6cf', w48: '#eef2f6', w49: '#dfe5ea' }
+    autumn: { w0: '#aca56c', s0: '#8a5a3a', w48: '#e2d3b0' }, winter: { w0: '#e6edf3', s0: '#b9c6cf', w48: '#eef2f6', w49: '#dfe5ea' },
+    christmas: { w0: '#f5ece5', s0: '#2f6b45', w48: '#f7eee6', w49: '#ecdfd6' }
   };
   var FALL = {
     spring: { n: 34, c: ['#f7c4d4', '#fbd9e4', '#f3a9c0', '#fff'], vy: [14, 26], sway: 22, size: [2, 3] },
     summer: { n: 14, c: ['rgba(255,250,200,0.9)', 'rgba(255,255,255,0.8)'], vy: [-5, 5], sway: 8, size: [1, 2], glint: true },
     autumn: { n: 26, c: ['#c8502c', '#e08a2c', '#e6b83a', '#9b3f24'], vy: [18, 32], sway: 26, size: [2, 3] },
-    winter: { n: 70, c: ['#fff', '#f2f7ff', '#e6eefa'], vy: [16, 34], sway: 12, size: [1, 3] }
+    winter: { n: 70, c: ['#fff', '#f2f7ff', '#e6eefa'], vy: [16, 34], sway: 12, size: [1, 3] },
+    christmas: { n: 70, c: ['#fff', '#fff6ea', '#ffe9c4'], vy: [14, 30], sway: 14, size: [1, 3] }
   };
   var flakes = [], flakeSeason = '', lastW = 0;
   function seed(f, W, H, top) {
@@ -331,7 +393,7 @@
       f.y += f.vy * dt; f.x += Math.sin(t * 1.3 + f.ph) * sp.sway * dt;
       if (f.y > H + 4 || f.x < -6 || f.x > W + 6) seed(f, W, H, true);
       ctx.fillStyle = f.c;
-      if (U.season === 'winter') ctx.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s);
+      if (U.season === 'winter' || U.season === 'christmas') ctx.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s);
       else {                                           // petal / leaf: flips as it falls
         var flip = Math.abs(Math.sin(t * 2.2 + f.ph));
         ctx.fillRect(Math.round(f.x), Math.round(f.y), Math.max(1, Math.round(f.s * 1.5 * flip)), f.s);

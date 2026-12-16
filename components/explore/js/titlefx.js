@@ -7,13 +7,15 @@
     spring: '벚꽃이 활짝 핀 봄 교정을 걸어 봐요',
     summer: '초록이 짙은 여름 교정을 걸어 봐요',
     autumn: '단풍이 곱게 물든 가을 교정을 걸어 봐요',
-    winter: '하얀 눈이 내린 겨울 교정을 걸어 봐요'
+    winter: '하얀 눈이 내린 겨울 교정을 걸어 봐요',
+    christmas: '메리 크리스마스! 반짝이는 교정을 걸어 봐요'
   };
   var FALL = {
     spring: { n: 46, c: ['#f7c4d4', '#fbd9e4', '#f3a9c0', '#ee93b0'], vy: [40, 75], sway: 40, size: [5, 8] },
     summer: { n: 26, c: ['rgba(255,236,150,0.95)', 'rgba(255,255,255,0.95)', 'rgba(190,235,170,0.9)'], vy: [-12, 12], sway: 14, size: [3, 6], glint: true },
     autumn: { n: 38, c: ['#c8502c', '#e08a2c', '#e6b83a', '#9b3f24'], vy: [50, 90], sway: 50, size: [6, 9] },
-    winter: { n: 90, c: ['#ffffff', '#e4eefa', '#cfe0f2'], vy: [35, 80], sway: 22, size: [3, 7] }
+    winter: { n: 90, c: ['#ffffff', '#e4eefa', '#cfe0f2'], vy: [35, 80], sway: 22, size: [3, 7] },
+    christmas: { n: 80, c: ['#ffffff', '#fff3df', '#ffe2b0'], vy: [30, 70], sway: 24, size: [3, 7] }
   };
   var fx, fctx, scene, sctx, flakes = [], flakeSeason = '', last = 0, running = false;
 
@@ -47,6 +49,7 @@
       var n = Math.ceil(W / step) + 1, off = (W - (n - 1) * step) / 2 - size / 2;
       for (var i = 0; i < n; i++) {
         var kind = i % 3 === 1 ? 1 : 0, sz = size - (i % 2) * 8;
+        if (s === 'christmas') { sctx.drawImage(trees, (i % 2) * tw, 0, tw, th, Math.round(off + i * step + 4), H - 60, 45, 60); continue; }
         sctx.drawImage(trees, kind * tw, 0, tw, th, Math.round(off + i * step + (size - sz) / 2), H - sz - 4, sz, sz);
       }
     }
@@ -86,7 +89,9 @@
         }
         f.y += f.vy * dt; f.x += Math.sin(now * 1.2 + f.ph) * sp.sway * dt;
         if (f.y > H + 10 || f.x < -12 || f.x > W + 12) seed(f, W, H, true);
-        if (U.season === 'winter') {
+        if (U.season === 'christmas') {
+          fctx.globalAlpha = 0.85; fctx.beginPath(); fctx.arc(f.x, f.y, f.s / 2, 0, 6.3); fctx.fill();
+        } else if (U.season === 'winter') {
           fctx.globalAlpha = 0.9;
           fctx.beginPath(); fctx.arc(f.x, f.y, f.s / 2, 0, 6.3); fctx.fill();
           fctx.strokeStyle = 'rgba(110,145,190,0.45)'; fctx.lineWidth = 1; fctx.stroke();   // visible on the white half too
@@ -98,6 +103,7 @@
         }
       }
       fctx.globalAlpha = 1;
+      if (U.season === 'christmas') SRB.E.lights(fctx, W, 0, 180, 9, 2, now);
     }
     requestAnimationFrame(frame);
   }

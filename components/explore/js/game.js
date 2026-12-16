@@ -11,7 +11,7 @@
     G.data = data; G.save = U.load();
     data.places.forEach(function (p) { places[p.id] = p; if (p.game) gamePlaces.push(p); });
     buildAvatars(); buildSeasons();
-    U.onSeason = function () { E.seasonChanged(); MV.redraw(); markSeason(); SRB.TF.redraw(); };
+    U.onSeason = function () { E.seasonChanged(); MV.redraw(); markSeason(); buildAvatars(); SRB.TF.redraw(); };
     SRB.TF.init(); SRB.W.init(); SRB.M.init();
     U.$('btnAdmin').onclick = function (e) { if (e) e.stopPropagation(); SRB.ED.login(); };
     U.$('btnStart').onclick = G.start;
@@ -37,11 +37,21 @@
     ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (ev) { document.addEventListener(ev, function () { G.idle.last = Date.now(); }, true); });
     setInterval(checkIdle, 1000);
   };
+  // 날짜가 바뀌어 크리스마스 기간이 시작되거나 끝나면 새로 고침 없이 바꾼다. 기간 중 다른 계절을 골라 두어도 2분 뒤 되돌린다.
+  var xmasWas = null;
+  function checkTheme(idle) {
+    var x = U.isXmas();
+    if (xmasWas === null) xmasWas = x;
+    if (x !== xmasWas) { xmasWas = x; U.setSeason(U.seasonChoice()).then(function () { buildSeasons(); buildAvatars(); }, function () { xmasWas = null; }); }
+    else if (x && idle && U.seasonPick !== U.seasonChoice()) U.setSeason(U.seasonChoice()).then(null, function () {});
+  }
+  G.checkTheme = checkTheme;
   G.idle = { last: Date.now(), ms: 120000 };
   function checkIdle() {
+    checkTheme(false);
     if (Date.now() - G.idle.last < G.idle.ms) return;
     if (SRB.ED && SRB.ED.open) return;                 // 선생님이 수정 중일 때는 처음 화면으로 돌리지 않음
-    G.idle.last = Date.now();
+    G.idle.last = Date.now(); checkTheme(true);
     if (MV.lang !== 'ko') MV.setLang('ko');            // next visitor starts in Korean
     if (MV.open && MV.standalone) { if (MV.tab !== 0) MV.setTab(0); return; }
     if (U.modalOpen()) U.closeModal();
@@ -57,6 +67,7 @@
       var c = U.el('canvas'); c.width = 32; c.height = 48;
       var cx = c.getContext('2d'); cx.imageSmoothingEnabled = false;
       cx.drawImage(U.images.avatars, 0, i * 4 * 48, 32, 48, 0, 0, 32, 48);
+      if (U.season === 'christmas') E.santaHat(cx, U.images.avatars, 0, i * 4 * 48, 0, 0, 0);
       b.appendChild(c);
       b.onclick = function (e) { if (e) e.stopPropagation(); G.save.avatar = i; U.save(G.save); markAvatar(); };   // choose only; the half starts the game
       box.appendChild(b);
@@ -72,12 +83,13 @@
     var box = U.$('seasons'); box.innerHTML = '';
     ['auto'].concat(U.SEASONS).forEach(function (k) {
       var b = U.el('button', { type: 'button', role: 'radio', 'data-season': k, 'class': 'ss-' + k },
-        k === 'auto' ? '자동(' + U.SEASON_KO[U.autoSeason()] + ')' : U.SEASON_KO[k]);
+        k === 'auto' ? U.isXmas() ? '크리스마스' : '자동(' + U.SEASON_KO[U.autoSeason()] + ')' : U.SEASON_KO[k]);
       b.onclick = function (e) { if (e) e.stopPropagation(); pickSeason(k); };
       box.appendChild(b);
     });
     markSeason();
   }
+  function nextSeason() { var l = U.seasonList(); return l[(l.indexOf(U.season) + 1) % l.length]; }
   function pickSeason(k) {
     U.setSeason(k, true).then(null, function () { U.toast('계절 그림을 불러오지 못했어요.'); });
     U.seasonPick = k; markSeason();
@@ -308,8 +320,8 @@
     w.appendChild(U.el('p', null, (SRB.ST.info ? SRB.ST.info.text + ' · ' : '') + '장소 카드 ' + Object.keys(G.save.cards).length + ' / ' + gamePlaces.length + ' · 학번별로 저장돼요.'));
     U.modal('메뉴', w, [
       { label: '찾아가기 제한 시간: ' + (G.save.timer ? '켜짐' : '꺼짐'), keep: true, fn: function () { G.save.timer = !G.save.timer; U.save(G.save); menu(); } },
-      { label: '계절: ' + U.SEASON_KO[U.season] + (U.seasonPick === 'auto' ? '(자동)' : '') + ' → ' + U.SEASON_KO[U.SEASONS[(U.SEASONS.indexOf(U.season) + 1) % 4]], keep: true, fn: function () {
-        U.setSeason(U.SEASONS[(U.SEASONS.indexOf(U.season) + 1) % 4], true).then(menu);
+      { label: '계절: ' + U.SEASON_KO[U.season] + (U.seasonPick === 'auto' ? '(자동)' : '') + ' → ' + U.SEASON_KO[nextSeason()], keep: true, fn: function () {
+        U.setSeason(nextSeason(), true).then(menu);
       } },
       { label: '중앙현관으로 돌아가기', fn: function () { var s = G.data.school.entrance; E.loadMap('school', [s.x, s.y + 2]); } },
       { label: '기록 지우기', fn: function () { U.modal('기록 지우기', '이 기기의 장소 카드와 최고 기록을 모두 지울까요?', [{ label: '지우기', fn: function () { U.clear(); G.save = U.load(); updateCount(); U.toast('기록을 지웠어요.'); } }, { label: '취소' }]); } },
