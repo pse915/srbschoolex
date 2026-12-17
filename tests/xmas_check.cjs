@@ -19,10 +19,23 @@ const OUT='docs/screenshots-explore',URL_='http://localhost:8766/';
  assert.equal(await p.evaluate(()=>SRB.E.walkable(70,56)),false,'tree base blocks');
  assert.ok(await p.evaluate(()=>SRB.E.walkable(69,56)&&SRB.E.walkable(72,56)&&SRB.E.walkable(70,57)),'room to walk round the tree');
  await p.screenshot({path:OUT+'/54-xmas-game.png'});
+ // 장식이 길을 막지 않는다: 모든 지도에서 문·계단·사람 옆까지 걸어갈 수 있다
+ const ids=require('fs').readdirSync('components/explore/data/maps').map(x=>x.replace('.json',''));
+ const rep=await p.evaluate(async ids=>{const E=SRB.E,bad=[];let n=0,empty=0;
+  for(const id of ids){const m=await E.getMap(id),W=m.width,d=E.decorOf(m);n+=d.list.length;if(!d.list.length)empty++;
+   const flood=blk=>{const ok=(x,y)=>x>=1&&y>=1&&x<W-1&&y<m.height-1&&!m.solid[y*W+x]&&!(blk&&d.block[x+','+y]);const seen=new Set([m.spawn.join()]),q=[m.spawn];while(q.length){const[x,y]=q.pop();for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const k=(x+a)+','+(y+b);if(!seen.has(k)&&ok(x+a,y+b)){seen.add(k);q.push([x+a,y+b]);}}}return seen;};
+   const A=flood(false),B=flood(true);for(const k of A)if(!B.has(k)&&!d.block[k])bad.push(id+':'+k);}
+  return {bad,n,empty,yard:E.YARD.length,placed:(await E.getMap('school')).xmas.list.length};},ids);
+ console.log(JSON.stringify(rep));assert.deepEqual(rep.bad,[]);assert.ok(rep.placed>=40);assert.ok(rep.n>300);
  await p.evaluate(()=>SRB.E.loadMap('floor2'));await p.waitForTimeout(500);await p.screenshot({path:OUT+'/55-xmas-inside.png'});
  await p.evaluate(()=>SRB.U.modal('학교 소식','창 모양 확인',[{label:'확인',primary:true},{label:'닫기'}]));await p.screenshot({path:process.env.TEMP+'/xm.png'});
- await p.evaluate(()=>{SRB.U.closeModal();SRB.G.toTitle()});await p.click('#btnTitleMap');await p.waitForTimeout(500);await p.screenshot({path:process.env.TEMP+'/xmap.png'});
+ await p.evaluate(()=>SRB.U.closeModal());
+ await p.evaluate(()=>SRB.E.loadMap('room-2-2'));await p.waitForTimeout(400);await p.evaluate(()=>SRB.U.closeModal());await p.waitForTimeout(100);await p.screenshot({path:process.env.TEMP+'/xroom.png'});
+ await p.evaluate(()=>SRB.E.loadMap('school',[64,63]));await p.waitForTimeout(500);await p.evaluate(()=>SRB.U.closeModal());await p.waitForTimeout(100);await p.screenshot({path:OUT+'/56-xmas-yard.png'});
+ await p.evaluate(()=>{SRB.G.toTitle()});await p.click('#btnTitleMap');await p.waitForTimeout(500);await p.screenshot({path:process.env.TEMP+'/xmap.png'});
  await p.evaluate(()=>SRB.MV.setTab(0));await p.waitForTimeout(400);await p.screenshot({path:process.env.TEMP+'/xmap0.png'});
+ for(const t of [1,2,3,4,'stack']){await p.evaluate(t=>SRB.MV.setTab(t),t);await p.waitForTimeout(250);await p.screenshot({path:process.env.TEMP+'/xf'+t+'.png'});}
+ await p.evaluate(()=>SRB.MV.setTab(1));await p.waitForTimeout(250);await p.screenshot({path:OUT+'/57-xmas-map.png'});
  await p.evaluate(()=>SRB.MV.close());
  // 다른 계절도 고를 수 있지만 기억하지 않고, 2분 뒤 되돌아온다
  await p.click('#seasons [data-season=spring]');await p.waitForFunction(()=>SRB.U.season==='spring');

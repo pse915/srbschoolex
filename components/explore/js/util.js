@@ -53,7 +53,7 @@ window.SRB = SRB;
   };
   U.season = 'summer';
   U.loadSeason = function (s) {
-    if (s === 'christmas' && !U.images['xmas-tree']) return Promise.all([U.loadImage('xmas-tree'), U.loadImage('interior-tiles-christmas')]).then(function () { return loadSet(s); });
+    if (s === 'christmas' && !U.images['xmas-tree']) return Promise.all([U.loadImage('xmas-tree'), U.loadImage('xmas-decor'), U.loadImage('interior-tiles-christmas')]).then(function () { return loadSet(s); });
     return loadSet(s);
   };
   function loadSet(s) {

@@ -49,6 +49,7 @@ const URL_=(process.env.EXPLORE_URL||'http://127.0.0.1:8766');
   await tap(cl.x+cl.width/2,cl.y+cl.height/2);
   assert.ok(await page.evaluate(()=>!__explore.MV.open),tag+' close button touch');
   // 왼쪽 절반: 게임 시작
+  await page.evaluate(()=>{SRB.ST.id='1115';SRB.ST.info=SRB.ST.parse('1115');});   // 입장 퀴즈는 student_check에서 확인
   await tap(320,120);
   await page.waitForFunction(()=>!document.getElementById('play').hidden&&__explore.E.map&&!__explore.E.paused,null,{timeout:5000});
   // 방향 패드를 누르고 있으면 움직인다

@@ -96,7 +96,7 @@
   function byId(id) { for (var i = 0; i < D.places.length; i++) if (D.places[i].id === id) return D.places[i]; return null; }
   MV.byId = byId;
   MV.redraw = function () { if (MV.open) render(); };
-  function loop() { blink += 1; if ((MV.selected || MV.wing) && blink % 20 === 0) render(); raf = requestAnimationFrame(loop); }
+  function loop() { blink += 1; if ((MV.selected || MV.wing) && blink % 20 === 0) render(); if (blink % 2 === 0) festive(); raf = requestAnimationFrame(loop); }
 
   /* ---------- layout & drawing ---------- */
   function fitScale(w, h) {
@@ -112,7 +112,7 @@
   function font(px, bold) { ctx.font = (bold ? 'bold ' : '') + px + 'px "Malgun Gothic","Apple SD Gothic Neo",sans-serif'; }
   function tag(text, x, y, strong) {
     font(13, true); var w = ctx.measureText(text).width + 12;
-    ctx.fillStyle = strong ? 'rgba(150,72,58,0.93)' : 'rgba(70,60,82,0.88)'; ctx.fillRect(Math.round(x - w / 2), Math.round(y - 15), w, 20);
+    ctx.fillStyle = U.season === 'christmas' ? (strong ? 'rgba(190,28,44,0.96)' : 'rgba(109,16,25,0.88)') : strong ? 'rgba(150,72,58,0.93)' : 'rgba(70,60,82,0.88)'; ctx.fillRect(Math.round(x - w / 2), Math.round(y - 15), w, 20);
     ctx.fillStyle = '#fff'; ctx.fillText(text, Math.round(x - w / 2 + 6), Math.round(y));
   }
   function pinAt(x, y, k) {
@@ -125,6 +125,64 @@
     if (!D) return;
     U.$('mapNumbers').innerHTML = '';
     if (MV.tab === 0) renderSchool(); else if (MV.tab === 'stack') renderStack(); else renderFloor(MV.tab);
+  }
+
+  /* ---------- 크리스마스 지도 ---------- */
+  function xmas() { return U.season === 'christmas' && U.images['xmas-decor']; }
+  // 교정 지도: 게임 속 교정과 같은 자리의 트리·가로등·썰매
+  function xmasYard(px, py, k) {
+    var s = k * 0.62, E = SRB.E;
+    ctx.imageSmoothingEnabled = true;
+    E.YARD.slice().sort(function (a, b) { return a[2] - b[2]; }).forEach(function (d) { E.decor(ctx, d[0], px(d[1] + d[3] / 2), py(d[2] + 0.9), d[0] === 'big' ? s * 0.8 : s); });
+    ctx.imageSmoothingEnabled = false;
+    E.STRING.forEach(function (q) { E.wire(ctx, px(q[0] + 0.5), py(q[1]) - 34 * s, px(q[2] + 0.5), py(q[3]) - 34 * s, 5, 1); });
+  }
+  // 층별 지도: 빈 마당에 층마다 다른 크리스마스 장면 (x는 마당 너비 비율)
+  var SCENE = {
+    1: [['lamp', .04], ['santa', .14], ['big', .33], ['gifts', .47], ['sleigh', .63], ['deer', .78], ['deer', .9]],
+    2: [['tree', .06], ['snowman', .18], ['snowman', .29], ['big', .5], ['cane', .66], ['snowman', .77], ['tree', .92]],
+    3: [['cane', .05], ['gifts', .16], ['tree', .29], ['santa', .41], ['big', .61], ['gifts', .77], ['lamp', .93]],
+    4: [['deer', .07], ['tree', .2], ['big', .4], ['snowman', .56], ['gifts', .68], ['santa', .81], ['cane', .94]]
+  };
+  function xmasScene(f, x0, y0, x1, y1) {
+    var w = x1 - x0, h = y1 - y0, s = Math.max(1, Math.min(2, Math.floor(Math.min(w / 340, h / 215)))), g = y1 - 14 * s, i;
+    if (h < 200 || w < 300) return;
+    ctx.fillStyle = '#fffaf4'; ctx.fillRect(x0, g - 16 * s, w, y1 - g + 16 * s);
+    for (i = 0; i < w; i += 46 * s) { ctx.beginPath(); ctx.arc(x0 + i + 23 * s, g - 14 * s, 25 * s, Math.PI, 0); ctx.fill(); }
+    ctx.fillStyle = '#eadbd4'; for (i = 0; i < 60; i++) ctx.fillRect(Math.round(x0 + (i * 97) % w), Math.round(g - 10 * s + (i * 31) % (22 * s)), s, s);
+    var t = en() ? 'Merry Christmas!' : '메리 크리스마스!'; font(Math.round(Math.min(34, w / 16)), true);
+    SCENE[f].forEach(function (d) { if (d[0] === 'big') SRB.E.decor(ctx, 'big', x0 + w * d[1], g, s === 2 && h < 420 ? 1.5 : s); });
+    SCENE[f].forEach(function (d) { if (d[0] !== 'big') SRB.E.decor(ctx, d[0], x0 + w * d[1], g + 6 * s, s); });
+    var big = SCENE[f].filter(function (d) { return d[0] === 'big'; })[0][1], tx = big < .5 ? x0 + w * .74 : x0 + w * .2, tw = ctx.measureText(t).width;
+    ctx.fillStyle = '#b01f2c'; ctx.fillText(t, Math.round(tx - tw / 2), Math.round(y0 + h * .36));
+    SRB.E.decor(ctx, 'bells', tx, y0 + h * .36 - 40, s);
+  }
+  // 지도 둘레: 전구 줄, 눈, 트리 줄 (지도 위를 덮지만 누르기는 통과)
+  var fest = null, fc = null, snow = [];
+  function festive() {
+    if (!fest) { fest = U.el('canvas', { 'class': 'map-fx', 'aria-hidden': 'true' }); stage.appendChild(fest); fc = fest.getContext('2d'); }
+    if (!xmas()) { fest.hidden = true; return; }
+    var W = stage.clientWidth, H = stage.clientHeight, E = SRB.E, t = performance.now() / 1000, i;
+    if (fest.hidden) fest.hidden = false;
+    if (fest.width !== W || fest.height !== H) { fest.width = W; fest.height = H; }
+    fc.clearRect(0, 0, W, H); fc.imageSmoothingEnabled = false;
+    var L = (W - cv.width) / 2, B = (H - cv.height) / 2, gy = H - 26;
+    if (B >= 60 || L >= 170) {
+      var hh = B >= 60 ? Math.min(B - 8, 128) : 0, tr2 = U.images['trees-christmas'];
+      fc.fillStyle = '#fffaf4';
+      if (hh) fc.fillRect(0, gy, W, 26); else { fc.fillRect(0, gy, L - 6, 26); fc.fillRect(W - L + 6, gy, L, 26); }
+      if (hh && tr2) for (i = 0; i * hh * 0.95 < W; i++) fc.drawImage(tr2, (i % 2) * 96, 0, 96, 128, Math.round(i * hh * 0.95), H - hh - 4, Math.round(hh * 0.75), Math.round(hh));
+      if (L >= 170) {
+        var bs = L >= 310 && H > 560 ? 2 : 1;
+        E.decor(fc, 'big', L / 2, H - 8, bs, t); E.decor(fc, 'big', W - L / 2, H - 8, bs, t);
+        E.decor(fc, 'snowman', L - 34 * bs, H - 6, bs, t); E.decor(fc, 'santa', W - L + 34 * bs, H - 6, bs, t);
+      }
+    }
+    if (L >= 24) { E.decor(fc, 'bells', L, (H - cv.height) / 2 + 26, 1); E.decor(fc, 'bells', W - L, (H - cv.height) / 2 + 26, 1); }
+    E.lights(fc, W, 0, 150, 8, 2, t);
+    while (snow.length < 46) snow.push({ x: Math.random(), y: Math.random(), v: 0.03 + Math.random() * 0.05, s: 2 + Math.random() * 3, p: Math.random() * 6 });
+    fc.fillStyle = '#fff'; fc.strokeStyle = 'rgba(160,90,90,0.25)'; fc.lineWidth = 1;
+    snow.forEach(function (f) { var y = ((f.y + t * f.v) % 1) * H, x = f.x * W + Math.sin(t + f.p) * 12; fc.beginPath(); fc.arc(x, y, f.s / 1.6, 0, 7); fc.fill(); fc.stroke(); });
   }
 
   // 교정: the same code-pixel-art images as the game, placed with school-footprint coordinates
@@ -143,6 +201,7 @@
       var im = U.img(i.image); if (!im) return;
       ctx.drawImage(im, Math.round(px(i.x)), Math.round(py(i.y)), Math.round(i.w / sc * k), Math.round(i.h / sc * k));
     });
+    if (xmas()) xmasYard(px, py, k);
     (S.labels || []).forEach(function (l) { tag(en() ? (l.text_en || l.text) : l.text, px(l.tile[0]), py(l.tile[1]), false); });
     D.places.forEach(function (p) {
       if (p.floor !== 0 || !p.tile || !p.visible) return;
@@ -166,6 +225,7 @@
     view = { kind: 'floor', floor: f, X: X, k: k };
     ctx.fillStyle = '#f4ecdc'; ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.drawImage(im, 0, 0, cv.width, cv.height);
+    if (xmas()) xmasScene(f, cv.width * 0.215, cv.height * 0.29, cv.width, cv.height);
     var nums = [], n = 0;
     D.places.forEach(function (p) {
       if (p.floor !== f || !p.polygon) return;
@@ -229,6 +289,7 @@
     var focus = (MV.selected && MV.selected.floor >= 1) ? MV.selected.floor : (MV.lastFloor || (MV.pin && MV.pin.floor) || 1);
     view = { kind: 'stack', k: k };
     ctx.fillStyle = '#f4ecdc'; ctx.fillRect(0, 0, cv.width, cv.height);
+    if (xmas()) { SRB.E.decor(ctx, 'big', w * k - 70, h * k - 10, 0.75); SRB.E.decor(ctx, 'gifts', w * k - 152, h * k - 8, 1); SRB.E.decor(ctx, 'snowman', w * k - 200, h * k - 8, 1); }
     var P = function (x, y, f) { return [(st.origin[0] + st.s * (x - 0.5 * y)) * k, (st.origin[1] + st.s * (0.55 * y - (f - 1) * st.gap)) * k]; };
     D.floors.forEach(function (fl) {
       var im = U.images['stack-floor-' + fl.floor]; if (!im) return;

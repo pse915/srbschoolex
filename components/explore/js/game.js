@@ -11,7 +11,7 @@
     G.data = data; G.save = U.load();
     data.places.forEach(function (p) { places[p.id] = p; if (p.game) gamePlaces.push(p); });
     buildAvatars(); buildSeasons();
-    U.onSeason = function () { E.seasonChanged(); MV.redraw(); markSeason(); buildAvatars(); SRB.TF.redraw(); };
+    U.onSeason = function () { E.seasonChanged(); E.unstick(); MV.redraw(); markSeason(); buildAvatars(); SRB.TF.redraw(); };
     SRB.TF.init(); SRB.W.init(); SRB.M.init();
     U.$('btnAdmin').onclick = function (e) { if (e) e.stopPropagation(); SRB.ED.login(); };
     U.$('btnStart').onclick = G.start;
