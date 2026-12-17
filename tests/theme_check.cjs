@@ -19,7 +19,7 @@ const EV={days:[{d:'20261224',k:'festival',n:'목련제'},{d:'20261230',k:'gradu
   '2026-12-26':['graduation','winter'],'2026-12-30':['graduation','winter'],'2026-12-31':['graduation','winter'],'2027-01-09':['graduation','winter'],'2027-01-10':'winter','2027-01-11':null,
   '2027-01-28':'seollal','2027-02-17':'seollal','2027-02-18':null,'2027-02-19':'samil','2027-02-20':'samil','2027-02-21':['samil','opening'],'2027-03-01':['samil','opening'],'2027-03-11':['samil','opening'],
   '2027-03-12':'opening','2027-03-13':'opening','2027-03-14':null,'2027-05-14':null,'2027-07-09':null,'2027-07-10':'summer','2027-07-30':'summer','2027-07-31':null,
-  '2027-08-01':'opening','2027-08-12':'opening','2027-08-13':'liberation','2027-08-25':'liberation','2027-08-26':null,'2027-09-05':'chuseok','2027-09-25':'chuseok','2027-09-26':null,'2028-01-27':'seollal'};
+  '2027-08-01':'opening','2027-08-12':'opening','2027-08-13':'liberation','2027-08-25':'liberation','2027-08-26':null,'2027-09-05':'chuseok','2027-09-25':'chuseok','2027-09-26':null,'2027-12-16':null,'2027-12-17':'christmas','2027-12-25':'christmas','2027-12-26':['graduation','winter'],'2028-01-27':'seollal','2028-12-25':'christmas','2031-12-31':'christmas'};
  for(const h of [10,11]){const got=await p.evaluate(([ks,h])=>ks.map(k=>{const a=k.split('-').map(Number),r=SRB.TH.pick(new Date(a[0],a[1]-1,a[2],h));return r?r.id:null;}),[Object.keys(want),h]);
   Object.keys(want).forEach((k,i)=>assert.equal(got[i],Array.isArray(want[k])?want[k][h%2]:want[k],k+' '+h+'시'));}
  const dd=await p.evaluate(()=>[[2027,2,1],[2027,2,3],[2027,4,10],[2026,11,17],[2026,11,30],[2027,5,10]].map(a=>SRB.TH.dday(new Date(a[0],a[1],a[2]))));

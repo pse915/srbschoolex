@@ -47,15 +47,14 @@
     2034: [219, 927], 2035: [208, 916], 2036: [128, 1004], 2037: [215, 924], 2038: [204, 913], 2039: [124, 1002], 2040: [212, 921]
   };
   function day(y, md) { return Math.round(Date.UTC(y, Math.floor(md / 100) - 1, md % 100) / 864e5); }
-  function ymd(n) { return day(Math.floor(n / 10000), n % 10000); }
   function today(d) { d = d || new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }
   function list(y) {                                     // 그해 앞뒤의 모든 날 {t: 날 번호, k: 테마(없으면 알림만), n: 이름}
     var out = [];
     for (var i = y - 1; i <= y + 1; i++) {
       out.push({ t: day(i, 301), k: 'samil', n: '삼일절' }, { t: day(i, 815), k: 'liberation', n: '광복절' });
+      out.push({ t: day(i, 1225), k: 'christmas', n: '크리스마스', lo: day(i, U.XMAS.from), hi: day(i, U.XMAS.to) });
       if (LUNAR[i]) out.push({ t: day(i, LUNAR[i][0]), k: 'seollal', n: '설날' }, { t: day(i, LUNAR[i][1]), k: 'chuseok', n: '추석' });
     }
-    if (U.XMAS) out.push({ t: day(Math.floor(U.XMAS.from / 10000), 1225), k: 'christmas', n: '크리스마스', lo: ymd(U.XMAS.from), hi: ymd(U.XMAS.to) });
     TH.events.forEach(function (e) { out.push({ t: day(+e.d.slice(0, 4), +e.d.slice(4)), k: T[e.k] ? e.k : null, n: e.n }); });
     return out;
   }

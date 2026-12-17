@@ -68,7 +68,7 @@
   - 학교 행사는 나이스 학사일정에서 받습니다: `tools/fetch_events.py` → `data/events.json`, `.github/workflows/meal.yml`이 급식과 함께 매일 갱신합니다. 체육대회 등은 테마 없이 남은 날만 첫 화면에 적습니다.
   - 미리 보기: 주소 끝에 `?theme=samil`(`liberation` `seollal` `chuseok` `summer` `winter` `graduation` `opening` `festival` `christmas`).
   - 확인: `tests/theme_check.cjs`(스크린샷 `58~66`), `tests/test_events.py`
-- **크리스마스 테마(`tools/xmas_art.py`, 2026-12-17~12-31 자동):**
+- **크리스마스 테마(`tools/xmas_art.py`, 해마다 12월 17~31일 자동):**
   - 기간은 `js/util.js`의 `U.XMAS` 두 날짜입니다. 기간 중에는 기기에 저장된 계절보다 먼저 적용되고, 끝나면 새로 고침 없이 다음 테마나 원래 계절로 바뀝니다.
   - 미리 보기: 기간 밖에는 `?season=christmas`.
   - 화면 색은 `js/themes.js`의 `christmas`와 `style.css`의 `.themed`, 트리·전구·산타 모자는 `js/engine.js`에서 그립니다.

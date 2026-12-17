@@ -35,9 +35,9 @@ window.SRB = SRB;
   U.SEASON_KO = { auto: '자동', spring: '봄', summer: '여름', autumn: '가을', winter: '겨울', christmas: '크리스마스' };
   U.SEASON_IMAGES = ['terrain', 'trees', 'school', 'school-ground', 'school-annex', 'school-gate-east', 'school-gate-north'];
   var SEASON_KEY = 'srb.explore.season';
-  // 크리스마스 테마 기간: 이 날짜 안에서는 '자동'이 크리스마스가 된다(내년에 또 쓰려면 날짜만 바꾸기)
-  U.XMAS = { from: 20261217, to: 20261231 };
-  U.isXmas = function (d) { d = d || new Date(); var n = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); return n >= U.XMAS.from && n <= U.XMAS.to; };
+  // 크리스마스 테마 기간: 해마다 이 날짜(월일) 안에서 '자동'이 크리스마스가 된다
+  U.XMAS = { from: 1217, to: 1231 };
+  U.isXmas = function (d) { d = d || new Date(); var n = (d.getMonth() + 1) * 100 + d.getDate(); return n >= U.XMAS.from && n <= U.XMAS.to; };
   U.seasonList = function () { return SRB.TH.pick() ? ['auto'].concat(U.SEASONS) : U.SEASONS; };   // 테마 기간에는 '자동'이 그 테마
   U.autoSeason = function (d) {           // 3~5월 봄, 6~8월 여름, 9~11월 가을, 12~2월 겨울
     var p = SRB.TH.pick(d); if (p && p.id === 'christmas') return 'christmas';
