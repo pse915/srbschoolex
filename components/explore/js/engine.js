@@ -232,9 +232,10 @@
     straw: [N_, N_, '.....ssss.....', '....sSssss....', '....ssssss....', '....rrrrrr....', '.ssssssssssss.', 'sSsSsSsSsSsSsS'],
     beanie: ['......ww......', '.....wwww.....', '....rrrrrr....', '...rrlrrrdr...', '..rrlrrrrrdd..', '..rrrrrrrrdd..', '.wwwwwwwwwwww.', '.gwwwwwwwwwwg.'],
     cap: [N_, '......KK......', '...KKKKKKKK...', 'KKKKKKyyyyyyKK', '...kkkkkkkk.y.', '....kkkkkk..y.', '....kkkkkk..y.', N_],
+    magnolia: [N_, '........ww.w..', '.......wWWww..', '........ppw...', '.........G....', N_, N_, N_],
     school: [N_, N_, '....yyyyyy....', '...yYyyyyyy...', '...yYyyyyyy...', '...bbbbbbbb...', '..yyyyyyyyyyyy', N_]
   };
-  HATC.k = '#2c2630'; HATC.K = '#4c4454'; HATC.y = '#ffcf3c'; HATC.Y = '#ffe58a'; HATC.s = '#e8c878'; HATC.S = '#cfa856'; HATC.b = '#2c5aa0';
+  HATC.W = '#fffaf4'; HATC.p = '#f0a4c4'; HATC.G = '#2d6b3a'; HATC.k = '#2c2630'; HATC.K = '#4c4454'; HATC.y = '#ffcf3c'; HATC.Y = '#ffe58a'; HATC.s = '#e8c878'; HATC.S = '#cfa856'; HATC.b = '#2c5aa0';
   E.hat = function (c, img, sx, sy, x, y, dir) {
     var h = headOf(img, sx, sy), flip = dir === 2, kind = SRB.TH.cur.hat;       // 오른쪽을 볼 때는 방울이 뒤(왼쪽)로
     if (kind === 'flag') {                               // 손에 든 태극기

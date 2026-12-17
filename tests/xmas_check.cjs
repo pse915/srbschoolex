@@ -7,6 +7,7 @@ const OUT='docs/screenshots-explore',URL_='http://localhost:8766/';
  const open=async(w,h,iso,q='',store)=>{
   const c=await b.newContext({viewport:{width:w,height:h}}),p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));
   await p.route('**/api.open-meteo.com/**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({current:{temperature_2m:4.2,weather_code:1,is_day:1},daily:{temperature_2m_max:[9],temperature_2m_min:[-1],precipitation_probability_max:[10]}})}));
+  await p.route('**/data/events.json*',r=>r.fulfill({status:200,contentType:'application/json',body:'{"days":[]}'}));   // 크리스마스만 본다 (겹침은 theme_check)
   await p.addInitScript(([iso,store])=>{if(store)localStorage.setItem('srb.explore.season',store);const D=Date;window.__shift=new D(iso).getTime()-D.now();
    window.Date=class extends D{constructor(...a){super(...(a.length?a:[D.now()+window.__shift]))}static now(){return D.now()+window.__shift}};},[iso,store]);
   await p.goto(URL_+q);await p.waitForFunction(()=>window.__explore);await p.waitForTimeout(700);return p;};
@@ -43,7 +44,7 @@ const OUT='docs/screenshots-explore',URL_='http://localhost:8766/';
  await p.evaluate(()=>{SRB.G.idle.last=0});await p.waitForFunction(()=>SRB.U.season==='christmas');
  // 켜 둔 채 1월 1일이 되면 새로 고침 없이 예전 계절로
  await p.evaluate(()=>{window.__shift+=14*864e5});await p.waitForFunction(()=>SRB.U.season==='winter');await p.waitForTimeout(200);
- assert.deepEqual(await S(p),['winter','themed th-winter'],'겨울방학(12/31) 테마로 이어진다');assert.match(await p.locator('#seasons [data-season=auto]').innerText(),/겨울방학/);
+ assert.deepEqual(await S(p),['winter','']);assert.match(await p.locator('#seasons [data-season=auto]').innerText(),/자동/);
  for(const [d,s] of [['2026-12-16T23:59:00','winter'],['2026-12-31T23:58:00','christmas'],['2027-01-01T00:01:00','winter']]){p=await open(1280,800,d);assert.equal((await S(p))[0],s,d);
   if(s==='christmas')await p.screenshot({path:process.env.TEMP+'/xs.png'});}
  p=await open(1280,800,'2026-07-01T10:00:00','?season=christmas');assert.equal((await S(p))[0],'christmas','preview address');

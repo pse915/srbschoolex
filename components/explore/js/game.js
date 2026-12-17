@@ -40,7 +40,7 @@
   // 날짜가 바뀌어 테마 기간(명절·기념일·학교 행사)이 시작되거나 끝나면 새로 고침 없이 바꾼다. 기간 중 다른 계절을 골라 두어도 2분 뒤 되돌린다.
   var themeWas = null, loadedAt = Date.now();
   function checkTheme(idle) {
-    var p = SRB.TH.pick(), x = p ? p.id : '', now = new Date(), key = x + '|' + now.getDate();
+    var p = SRB.TH.pick(), x = p ? p.id : '', now = new Date(), key = x + '|' + now.getDate();        // 붙어 있는 행사는 1시간마다 x 가 바뀐다
     if (Math.abs(Date.now() - loadedAt) > 3 * 36e5) { loadedAt = Date.now(); SRB.TH.load(); }      // 학사일정은 3시간마다 다시 확인
     if (themeWas === null) themeWas = key;
     if (key !== themeWas) {                              // 날이 바뀌면 '며칠 남음'도 새로 쓴다

@@ -1,5 +1,5 @@
 """서라벌여자중학교 학사일정(나이스 SchoolSchedule) → components/explore/data/events.json
-방학식·졸업식·입학식·개학식은 테마가 바뀌는 날(k), 축제·체육대회 등은 처음 화면에 남은 날만 알리는 날(k 없음).
+방학식·졸업식·입학식·개학식·목련제는 테마가 바뀌는 날(k), 체육대회 등은 처음 화면에 남은 날만 알리는 날(k 없음).
 열쇠: 환경변수 NEIS_KEY. 열쇠가 없으면 한 번에 5줄만 받을 수 있어 며칠씩 나누어 받는다.
 학교가 나이스에 새 학년도 일정을 올리면 다음 날 아침 저절로 들어온다."""
 import datetime as dt
@@ -14,7 +14,7 @@ from pathlib import Path
 from fetch_meal import ATPT, SCHOOL
 
 OUT = Path(__file__).resolve().parents[1] / 'components/explore/data/events.json'
-NOTICE = re.compile(r'목련제|축제|체육대회|체육한마당|운동회|수학여행|수련|체험학습|발표회|개교기념|종업식|공개의 날')
+NOTICE = re.compile(r'체육대회|체육한마당|운동회|수학여행|수련|체험학습|발표회|개교기념|종업식|공개의 날')
 
 
 def rows(a, b, key):
@@ -61,6 +61,8 @@ def parse(sched):
             if (kind not in last or (t - last[kind]).days > 20) and not any(0 <= (t - c).days <= 5 for c in closing):
                 add(d, kind, n)
             last[kind] = t
+        elif '목련제' in n or '축제' in n:
+            add(d, 'festival', n)
         elif NOTICE.search(n):
             add(d, '', n)
     out = []

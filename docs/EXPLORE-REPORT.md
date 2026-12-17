@@ -62,12 +62,12 @@
   - 처음 화면(`js/titlefx.js`): 계절 한 줄(예: "벚꽃이 활짝 핀 봄 교정을 걸어 봐요"), 왼쪽 아래 그 계절 나무와 잔디 풍경이 나옵니다. 화면 전체에 꽃잎·햇살·낙엽·눈이 날리고, 왼쪽 위에 계절 색 띠가 생깁니다. 날리는 층은 누름을 막지 않고, 게임 중에는 멈춥니다.
   - 확인: `tests/season_check.cjs`(스크린샷 `36~42`)
 - **명절·기념일·학교 행사 테마(`js/themes.js`, 그림 `tools/theme_art.py`):**
-  - 삼일절, 광복절, 설날, 추석, 여름방학, 겨울방학, 졸업식, 입학·개학. 그날 앞뒤 10일(`TH.DAYS`) 동안 저절로 바뀝니다.
-  - 기간이 겹치면 더 가까운 날이 먼저, 똑같이 가까우면 다가오는 날이 먼저입니다. 2026년 크리스마스 기간은 12월 31일까지 크리스마스가 먼저입니다.
+  - 삼일절, 광복절, 설날, 추석, 여름방학, 겨울방학, 졸업식, 입학·개학, 목련제(학교 축제). 그날 앞뒤 10일(`TH.DAYS`) 동안 저절로 바뀝니다.
+  - 기간이 겹칠 때: 두 날이 3일(`TH.NEAR`) 안이면 1시간마다 번갈아(짝수 시는 앞선 행사), 더 떨어져 있으면 겹치는 기간을 반으로 나눕니다. 예) 2026년 12월 17~25일 목련제·크리스마스 번갈아, 26일부터 졸업식·겨울방학 번갈아.
   - 설날·추석 날짜는 `LUNAR` 표(2027~2040년)에 있습니다.
-  - 학교 행사는 나이스 학사일정에서 받습니다: `tools/fetch_events.py` → `data/events.json`, `.github/workflows/meal.yml`이 급식과 함께 매일 갱신합니다. 축제·체육대회 등은 테마 없이 남은 날만 첫 화면에 적습니다.
-  - 미리 보기: 주소 끝에 `?theme=samil`(`liberation` `seollal` `chuseok` `summer` `winter` `graduation` `opening` `christmas`).
-  - 확인: `tests/theme_check.cjs`(스크린샷 `58~65`), `tests/test_events.py`
+  - 학교 행사는 나이스 학사일정에서 받습니다: `tools/fetch_events.py` → `data/events.json`, `.github/workflows/meal.yml`이 급식과 함께 매일 갱신합니다. 체육대회 등은 테마 없이 남은 날만 첫 화면에 적습니다.
+  - 미리 보기: 주소 끝에 `?theme=samil`(`liberation` `seollal` `chuseok` `summer` `winter` `graduation` `opening` `festival` `christmas`).
+  - 확인: `tests/theme_check.cjs`(스크린샷 `58~66`), `tests/test_events.py`
 - **크리스마스 테마(`tools/xmas_art.py`, 2026-12-17~12-31 자동):**
   - 기간은 `js/util.js`의 `U.XMAS` 두 날짜입니다. 기간 중에는 기기에 저장된 계절보다 먼저 적용되고, 끝나면 새로 고침 없이 다음 테마나 원래 계절로 바뀝니다.
   - 미리 보기: 기간 밖에는 `?season=christmas`.

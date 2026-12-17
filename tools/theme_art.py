@@ -2,7 +2,7 @@
 
 Writes theme-<id>.png (224x128, same slots as xmas-decor.png) and theme-<id>-big.png (144x200) for
 samil 삼일절, liberation 광복절, seollal 설날, chuseok 추석, summer 여름방학, winter 겨울방학,
-graduation 졸업식, opening 입학·개학. All original pixel art drawn here.
+graduation 졸업식, opening 입학·개학, festival 목련제. All original pixel art drawn here.
 """
 from pathlib import Path
 
@@ -754,6 +754,71 @@ def opening(c):
     rect(a, 14, 9, 2, 10, GOLD_L)
 
 
+def magnolia(a, x, y, r, c=H('#fffaf4'), tint=H('#f0b4cc')):
+    """목련 한 송이: 위로 벌어진 도톰한 꽃잎"""
+    for dx, dy, w, h, k in ((-.75, -.15, .42, .75, .9), (.75, -.15, .42, .75, .84), (-.38, -.45, .42, .95, .97), (.38, -.45, .42, .95, .93), (0, -.35, .45, 1, 1)):
+        disc(a, x + dx * r, y + dy * r, w * r, h * r, c * k, 1.04, .93)
+    disc(a, x, y + r * .42, r * .62, r * .34, tint, 1.05, .92)
+    disc(a, x, y + r * .72, max(1, r * .25), max(1, r * .2), LEAF_D)
+
+
+def note(a, x, y, s, c):
+    """음표 두 개"""
+    for dx in (0, 14):
+        disc(a, x + dx * s, y + (0 if dx else 3 * s), 4.5 * s, 3.5 * s, c)
+        rect(a, int(x + (dx + 2.5) * s), int(y - 18 * s), max(1, int(2 * s)), int(18 * s + (0 if dx else 3 * s)), c)
+    for k in range(int(5 * s)):
+        line(a, int(x + 2.5 * s), int(y - 18 * s + k), int(x + 18 * s), int(y - 21 * s + k), c)
+
+
+def festival(c):
+    plum, gold = H('#8e2f66'), H('#ffd76a')
+    a = c('santa')                                                   # 노래하는 학생
+    person(a, INK, H('#fff3f8'), plum, True, True, long=True, ribbon=gold)
+    magnolia(a, 28, 9, 4)
+    rect(a, 4, 5, 3, 9, INK)
+    disc(a, 5, 4, 3, 3, H('#b8bcc4'))
+    a = c('snowman')                                                 # 응원봉을 든 학생
+    person(a, H('#5a3826'), H('#f48ab4'), H('#34336e'), False, True, long=False)
+    for x, k in ((5, gold), (34, H('#8ae0f0'))):
+        rect(a, x, 8, 2, 7, WHITE)
+        disc(a, x + .5, 4, 3.5, 4, k)
+    a = c('gifts')                                                   # 목련 꽃다발
+    for x in (10, 24, 38):
+        line(a, 24, 31, x, 18, LEAF_D, 2)
+        disc(a, x, 25, 5, 3, LEAF)
+    for x, y, r in ((10, 17, 8), (38, 17, 8), (24, 14, 10)):
+        magnolia(a, x, y, r)
+    a = c('cane')                                                    # 세워 둔 마이크
+    rect(a, 11, 12, 2, 25, H('#8a8f9a'))
+    rect(a, 5, 36, 14, 3, IRON)
+    rect(a, 10, 8, 4, 8, INK)
+    disc(a, 12, 6, 5, 5, H('#b8bcc4'))
+    rect(a, 8, 6, 8, 1, IRON)
+    a = c('lamp')                                                    # 조명대
+    lamp_pole(a, H('#4c4a60'), H('#6a6880'))
+    rect(a, 4, 12, 17, 3, H('#6a6880'))
+    for x, k in ((1, gold), (15, H('#f48ab4'))):
+        rect(a, x, 14, 8, 8, IRON)
+        disc(a, x + 4, 22, 4, 3, k)
+    a = c('deer')                                                    # 스피커
+    for y, h, r in ((4, 16, 5), (20, 30, 10)):
+        rect(a, 10, y, 28, h, H('#34323f'))
+        rect(a, 10, y, 28, 1, H('#6a6880'))
+        rect(a, 35, y, 3, h, H('#22202b'))
+        disc(a, 24, y + h / 2, r, r, H('#77758a'))
+        disc(a, 24, y + h / 2, r * .55, r * .55, H('#22202b'))
+    note(a, 4, 12, .45, H('#f48ab4'))
+    banner(c('sleigh'), '목련제', plum, H('#fff0c4'), 20)
+    a = c('tree')                                                    # 목련 화분
+    for s, top in ((-13, 22), (0, 12), (13, 24)):
+        line(a, 22, 50, 22 + s, top, WOOD, 2)
+    for x, y, r in ((9, 22, 8), (35, 24, 8), (22, 12, 9), (15, 37, 6), (30, 38, 6)):
+        magnolia(a, x, y, r)
+    pot(a, 12, 48, 20, 14, plum, gold)
+    note(c('bells'), 11, 25, 1, gold)
+
+
 # ---------- 큰 장식 ----------
 def hang_lanterns(a):
     for x in (36, 108):
@@ -858,10 +923,22 @@ def bigs():
     text(a, '반가워요!', 72, 144, 18, WHITE)
     disc(a, 72, 196, 34, 3, PINK)
     out['opening'] = a
+
+    a = big_tree([H('#c9b6c4'), H('#e6d6e0')], 5, H('#6a4a3c'), rx=10, ry=8)                    # 목련제: 목련나무와 현수막
+    for s, top in ((-54, 70), (-34, 36), (0, 22), (34, 36), (54, 70)):
+        line(a, 72, 122, 72 + s, top, H('#6a4a3c'), 4)
+    for k, (x, y) in enumerate(sorted([(x, y) for x, y in on_tree(6, 34, 60, 56, 72)], key=lambda p: p[1])):
+        magnolia(a, x, y, 10, *((H('#fffaf4'), PINK) if k % 4 else (H('#f7cadb'), H('#d8749c'))))
+    rect(a, 16, 130, 112, 28, H('#8e2f66'))
+    rect(a, 16, 130, 112, 3, H('#ffd76a'))
+    rect(a, 16, 155, 112, 3, H('#ffd76a'))
+    text(a, '목련제', 72, 144, 18, WHITE)
+    disc(a, 72, 196, 34, 3, H('#f3dce6'))
+    out['festival'] = a
     return out
 
 
-THEMES = dict(samil=samil, liberation=liberation, seollal=seollal, chuseok=chuseok, summer=summer, winter=winter, graduation=graduation, opening=opening)
+THEMES = dict(samil=samil, liberation=liberation, seollal=seollal, chuseok=chuseok, summer=summer, winter=winter, graduation=graduation, opening=opening, festival=festival)
 
 
 def build(assets):
