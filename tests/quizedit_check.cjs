@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   await p.goto('http://localhost:8766/'); await p.waitForFunction(() => window.__explore);
   const n0 = await p.evaluate(() => SRB.Q.bank().length);
   await p.evaluate(() => SRB.ED.show()); await p.waitForSelector('#editor:not([hidden])');
-  await p.click('.ed-quiz'); await p.waitForSelector('#quizEditor:not([hidden]) .qe-card');
+  await p.click('.ed-quiz:not(.ed-prog)'); await p.waitForSelector('#quizEditor:not([hidden]) .qe-card');
   const cards = await p.locator('.qe-card').count();
   await p.click('text=+ 문제 추가');
   const last = p.locator('.qe-card').last();
