@@ -1,4 +1,5 @@
 # 서라벌여자중학교 급식을 매일 받아 components/explore/data/meal.json 으로 저장 → 처음 화면 날씨 옆에 표시.
+# 학사일정(방학식·졸업식·입학식·개학식·축제 등)도 함께 받아 components/explore/data/events.json 으로 저장 → 테마가 저절로 바뀜.
 # 나이스 열쇠는 저장소 Settings → Secrets and variables → Actions 의 NEIS_KEY (코드에는 넣지 않음).
 name: fetch school meal
 on:
@@ -19,13 +20,15 @@ jobs:
       - name: fetch
         env:
           NEIS_KEY: ${{ secrets.NEIS_KEY }}
-        run: python tools/fetch_meal.py
+        run: |
+          python tools/fetch_meal.py
+          python tools/fetch_events.py || echo "::warning::학사일정을 받지 못했습니다"
       - name: commit
         run: |
           if git diff --quiet; then echo "변경 없음"; exit 0; fi
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add components/explore/data/meal.json
-          git commit -m "급식 갱신 $(TZ=Asia/Seoul date +%Y-%m-%d)"
+          git add components/explore/data/meal.json components/explore/data/events.json
+          git commit -m "급식·학사일정 갱신 $(TZ=Asia/Seoul date +%Y-%m-%d)"
           git pull --rebase -q && git push
           curl -s -X POST -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" -H "Accept: application/vnd.github+json" https://api.github.com/repos/${{ github.repository }}/pages/builds || true

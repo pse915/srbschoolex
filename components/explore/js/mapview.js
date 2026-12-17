@@ -112,7 +112,7 @@
   function font(px, bold) { ctx.font = (bold ? 'bold ' : '') + px + 'px "Malgun Gothic","Apple SD Gothic Neo",sans-serif'; }
   function tag(text, x, y, strong) {
     font(13, true); var w = ctx.measureText(text).width + 12;
-    ctx.fillStyle = U.season === 'christmas' ? (strong ? 'rgba(190,28,44,0.96)' : 'rgba(109,16,25,0.88)') : strong ? 'rgba(150,72,58,0.93)' : 'rgba(70,60,82,0.88)'; ctx.fillRect(Math.round(x - w / 2), Math.round(y - 15), w, 20);
+    ctx.fillStyle = SRB.TH.cur ? (strong ? SRB.TH.cur.strong : SRB.TH.cur.weak) : strong ? 'rgba(150,72,58,0.93)' : 'rgba(70,60,82,0.88)'; ctx.fillRect(Math.round(x - w / 2), Math.round(y - 15), w, 20);
     ctx.fillStyle = '#fff'; ctx.fillText(text, Math.round(x - w / 2 + 6), Math.round(y));
   }
   function pinAt(x, y, k) {
@@ -128,7 +128,8 @@
   }
 
   /* ---------- 크리스마스 지도 ---------- */
-  function xmas() { return U.season === 'christmas' && U.images['xmas-decor']; }
+  function xmas() { return SRB.TH.cur && U.images[SRB.TH.sheet(SRB.TH.id)]; }
+  function ground() { return { spring: '#c4dfa6', summer: '#a6d486', autumn: '#e2cb92', winter: '#f4f8fc', christmas: '#fffaf4' }[U.season]; }
   // 교정 지도: 게임 속 교정과 같은 자리의 트리·가로등·썰매
   function xmasYard(px, py, k) {
     var s = k * 0.62, E = SRB.E;
@@ -147,14 +148,15 @@
   function xmasScene(f, x0, y0, x1, y1) {
     var w = x1 - x0, h = y1 - y0, s = Math.max(1, Math.min(2, Math.floor(Math.min(w / 340, h / 215)))), g = y1 - 14 * s, i;
     if (h < 200 || w < 300) return;
-    ctx.fillStyle = '#fffaf4'; ctx.fillRect(x0, g - 16 * s, w, y1 - g + 16 * s);
+    ctx.fillStyle = ground(); ctx.fillRect(x0, g - 16 * s, w, y1 - g + 16 * s);
     for (i = 0; i < w; i += 46 * s) { ctx.beginPath(); ctx.arc(x0 + i + 23 * s, g - 14 * s, 25 * s, Math.PI, 0); ctx.fill(); }
-    ctx.fillStyle = '#eadbd4'; for (i = 0; i < 60; i++) ctx.fillRect(Math.round(x0 + (i * 97) % w), Math.round(g - 10 * s + (i * 31) % (22 * s)), s, s);
-    var t = en() ? 'Merry Christmas!' : '메리 크리스마스!'; font(Math.round(Math.min(34, w / 16)), true);
+    ctx.fillStyle = 'rgba(90,60,50,0.12)'; for (i = 0; i < 60; i++) ctx.fillRect(Math.round(x0 + (i * 97) % w), Math.round(g - 10 * s + (i * 31) % (22 * s)), s, s);
+    var t = SRB.TH.cur.map[en() ? 1 : 0], fz = Math.min(34, w / 16); font(Math.round(fz), true);
+    while (fz > 12 && ctx.measureText(t).width > w * .42) { fz -= 1; font(Math.round(fz), true); }
     SCENE[f].forEach(function (d) { if (d[0] === 'big') SRB.E.decor(ctx, 'big', x0 + w * d[1], g, s === 2 && h < 420 ? 1.5 : s); });
     SCENE[f].forEach(function (d) { if (d[0] !== 'big') SRB.E.decor(ctx, d[0], x0 + w * d[1], g + 6 * s, s); });
-    var big = SCENE[f].filter(function (d) { return d[0] === 'big'; })[0][1], tx = big < .5 ? x0 + w * .74 : x0 + w * .2, tw = ctx.measureText(t).width;
-    ctx.fillStyle = '#b01f2c'; ctx.fillText(t, Math.round(tx - tw / 2), Math.round(y0 + h * .36));
+    var big = SCENE[f].filter(function (d) { return d[0] === 'big'; })[0][1], tx = big < .5 ? x0 + w * .76 : x0 + w * .23, tw = ctx.measureText(t).width;
+    ctx.fillStyle = SRB.TH.cur.left; ctx.fillText(t, Math.round(tx - tw / 2), Math.round(y0 + h * .36));
     SRB.E.decor(ctx, 'bells', tx, y0 + h * .36 - 40, s);
   }
   // 지도 둘레: 전구 줄, 눈, 트리 줄 (지도 위를 덮지만 누르기는 통과)
@@ -168,21 +170,23 @@
     fc.clearRect(0, 0, W, H); fc.imageSmoothingEnabled = false;
     var L = (W - cv.width) / 2, B = (H - cv.height) / 2, gy = H - 26;
     if (B >= 60 || L >= 170) {
-      var hh = B >= 60 ? Math.min(B - 8, 128) : 0, tr2 = U.images['trees-christmas'];
-      fc.fillStyle = '#fffaf4';
+      var hh = B >= 60 ? Math.min(B - 8, 128) : 0, tr2 = U.images['trees-' + U.season], tw = tr2 ? tr2.width / 2 : 1, tk = tr2 ? tw / tr2.height : 1;
+      fc.fillStyle = ground();
       if (hh) fc.fillRect(0, gy, W, 26); else { fc.fillRect(0, gy, L - 6, 26); fc.fillRect(W - L + 6, gy, L, 26); }
-      if (hh && tr2) for (i = 0; i * hh * 0.95 < W; i++) fc.drawImage(tr2, (i % 2) * 96, 0, 96, 128, Math.round(i * hh * 0.95), H - hh - 4, Math.round(hh * 0.75), Math.round(hh));
+      if (hh && tr2) for (i = 0; i * hh * (tk + 0.2) < W; i++) fc.drawImage(tr2, (i % 2) * tw, 0, tw, tr2.height, Math.round(i * hh * (tk + 0.2)), H - hh - 4, Math.round(hh * tk), Math.round(hh));
       if (L >= 170) {
         var bs = L >= 310 && H > 560 ? 2 : 1;
         E.decor(fc, 'big', L / 2, H - 8, bs, t); E.decor(fc, 'big', W - L / 2, H - 8, bs, t);
         E.decor(fc, 'snowman', L - 34 * bs, H - 6, bs, t); E.decor(fc, 'santa', W - L + 34 * bs, H - 6, bs, t);
       }
     }
+    if (L >= 110) E.sky(fc, 0, 0, W, H * 0.7, t, 1);
     if (L >= 24) { E.decor(fc, 'bells', L, (H - cv.height) / 2 + 26, 1); E.decor(fc, 'bells', W - L, (H - cv.height) / 2 + 26, 1); }
     E.lights(fc, W, 0, 150, 8, 2, t);
     while (snow.length < 46) snow.push({ x: Math.random(), y: Math.random(), v: 0.03 + Math.random() * 0.05, s: 2 + Math.random() * 3, p: Math.random() * 6 });
+    var fall = SRB.TH.cur.fall, snowy = U.season === 'winter' || U.season === 'christmas' || fall; if (!snowy) return;
     fc.fillStyle = '#fff'; fc.strokeStyle = 'rgba(160,90,90,0.25)'; fc.lineWidth = 1;
-    snow.forEach(function (f) { var y = ((f.y + t * f.v) % 1) * H, x = f.x * W + Math.sin(t + f.p) * 12; fc.beginPath(); fc.arc(x, y, f.s / 1.6, 0, 7); fc.fill(); fc.stroke(); });
+    snow.forEach(function (f, k) { if (fall) fc.fillStyle = fall.c[k % fall.c.length]; var y = ((f.y + t * f.v) % 1) * H, x = f.x * W + Math.sin(t + f.p) * 12; fc.beginPath(); fc.arc(x, y, f.s / 1.6, 0, 7); fc.fill(); fc.stroke(); });
   }
 
   // 교정: the same code-pixel-art images as the game, placed with school-footprint coordinates

@@ -31,7 +31,7 @@
     return U.getJSON('data/maps/' + id + '.json').then(function (m) { cache[id] = m; return m; });
   };
   function walkable(m, tx, ty) {
-    if (U.season === 'christmas' && E.decorOf(m).block[tx + ',' + ty]) return false;
+    if (SRB.TH.cur && E.decorOf(m).block[tx + ',' + ty]) return false;
     return baseWalk(m, tx, ty);
   }
   function baseWalk(m, tx, ty) {
@@ -207,7 +207,7 @@
     if (!img) return;
     var x = Math.round(fx - camera.x - 16), y = Math.round(fy - camera.y - 44);
     ctx.drawImage(img, sx, sy, 32, 48, x, y, 32, 48);
-    if (U.season === 'christmas') E.santaHat(ctx, img, sx, sy, x, y, img === U.images.avatars ? Math.floor(sy / 48) % 4 : 0);
+    if (SRB.TH.cur) E.hat(ctx, img, sx, sy, x, y, img === U.images.avatars ? Math.floor(sy / 48) % 4 : 0);
   }
   /* ---------- 크리스마스: 산타 모자, 큰 트리, 전구 줄 ---------- */
   // r 빨강 d 그늘 l 밝은 빨강 w 흰 털 g 털 그늘
@@ -224,10 +224,28 @@
     }
     return (heads[key] = { top: Math.max(0, top), mid: Math.round((lo + hi) / 2) });
   }
-  E.santaHat = function (c, img, sx, sy, x, y, dir) {
-    var h = headOf(img, sx, sy), flip = dir === 2;       // 오른쪽을 볼 때는 방울이 뒤(왼쪽)로
-    for (var j = 0; j < HAT.length; j++) for (var i = 0; i < 14; i++) {
-      var k = HATC[HAT[j].charAt(flip ? 13 - i : i)]; if (!k) continue;
+  // 테마마다 머리 장식: 산타 모자, 갓·배씨댕기, 밀짚모자, 털모자, 학사모, 노란 모자. 국경일에는 손에 태극기.
+  var N_ = '..............', HATS = {
+    santa: HAT,
+    gat: [N_, '.....kkkk.....', '.....kKkk.....', '....kkKkkk....', '....kkkkkk....', '.kkkkkkkkkkkk.', 'kkkkkkkkkkkkkk', N_],
+    daenggi: [N_, N_, N_, '......yy......', '....rryyrr....', '...rrryyrrr...', '..rr......rr..', N_],
+    straw: [N_, N_, '.....ssss.....', '....sSssss....', '....ssssss....', '....rrrrrr....', '.ssssssssssss.', 'sSsSsSsSsSsSsS'],
+    beanie: ['......ww......', '.....wwww.....', '....rrrrrr....', '...rrlrrrdr...', '..rrlrrrrrdd..', '..rrrrrrrrdd..', '.wwwwwwwwwwww.', '.gwwwwwwwwwwg.'],
+    cap: [N_, '......KK......', '...KKKKKKKK...', 'KKKKKKyyyyyyKK', '...kkkkkkkk.y.', '....kkkkkk..y.', '....kkkkkk..y.', N_],
+    school: [N_, N_, '....yyyyyy....', '...yYyyyyyy...', '...yYyyyyyy...', '...bbbbbbbb...', '..yyyyyyyyyyyy', N_]
+  };
+  HATC.k = '#2c2630'; HATC.K = '#4c4454'; HATC.y = '#ffcf3c'; HATC.Y = '#ffe58a'; HATC.s = '#e8c878'; HATC.S = '#cfa856'; HATC.b = '#2c5aa0';
+  E.hat = function (c, img, sx, sy, x, y, dir) {
+    var h = headOf(img, sx, sy), flip = dir === 2, kind = SRB.TH.cur.hat;       // 오른쪽을 볼 때는 방울이 뒤(왼쪽)로
+    if (kind === 'flag') {                               // 손에 든 태극기
+      var fl = U.images['theme-samil'] || U.images['theme-liberation'], fx = flip ? x + 1 : x + 24;
+      c.fillStyle = '#7a4e30'; c.fillRect(flip ? fx + 8 : fx, y + h.top + 6, 1, 22);
+      if (fl) { c.imageSmoothingEnabled = true; c.drawImage(fl, 131, 4, 21, 14, flip ? fx - 3 : fx + 1, y + h.top + 6, 11, 8); c.imageSmoothingEnabled = false; }
+      return;
+    }
+    var P = HATS[kind === 'hanbok' ? (img === U.images.avatars ? 'daenggi' : 'gat') : kind];
+    for (var j = 0; j < P.length; j++) for (var i = 0; i < 14; i++) {
+      var k = HATC[P[j].charAt(flip ? 13 - i : i)]; if (!k) continue;
       c.fillStyle = k; c.fillRect(x + h.mid - 7 + i, y + Math.max(0, h.top - 4) + j, 1, 1);
     }
   };
@@ -236,15 +254,17 @@
     deer: [176, 0, 48, 52], sleigh: [0, 80, 80, 48], tree: [80, 48, 44, 64], bells: [128, 80, 40, 36] };
   // 장식 하나: (x, y)는 바닥 가운데, s는 배율, t를 주면 전구가 반짝임
   E.decor = function (c, n, x, y, s, t) {
-    var big = n === 'big', r = big ? [0, 0, 144, 200] : SPR[n], im = U.images[big ? 'xmas-tree' : 'xmas-decor']; if (!im) return;
+    var big = n === 'big', r = big ? [0, 0, 144, 200] : SPR[n], im = U.images[big ? SRB.TH.big(SRB.TH.id) : SRB.TH.sheet(SRB.TH.id)]; if (!im) return;
+    var th = SRB.TH.cur;
     var lx = Math.round(x - r[2] * s / 2), ly = Math.round(y - r[3] * s);
     c.drawImage(im, r[0], r[1], r[2], r[3], lx, ly, Math.round(r[2] * s), Math.round(r[3] * s));
     if (t == null) return;
-    if (big && s === 1) { treeGlow(c, lx, ly, t); return; }
+    if (big && s === 1 && SRB.TH.id === 'christmas') { treeGlow(c, lx, ly, t); return; }
     if (n === 'lamp') {
+      if (th.line !== 'bulb' && th.line !== 'lantern') return;
       c.fillStyle = '#ffd98a'; c.globalAlpha = 0.2 + 0.05 * Math.sin(t * 2 + x);
-      c.beginPath(); c.arc(x, ly + 13 * s, 18 * s, 0, 7); c.fill(); c.globalAlpha = 1;
-    } else if (n === 'tree' || big) {
+      c.beginPath(); c.arc(x, ly + (th.line === 'lantern' ? 22 : 13) * s, 18 * s, 0, 7); c.fill(); c.globalAlpha = 1;
+    } else if (th.twinkle && (n === 'tree' || big)) {
       var H = r[3] * s, n2 = big ? 22 : 9;
       for (var i = 0; i < n2; i++) {
         var u = 0.18 + (i * 0.37) % 0.56;
@@ -258,6 +278,7 @@
     var n = Math.abs(x1 - x0), k = 0;
     for (var i = 0; i <= n; i++) {
       var u = i / n, x = Math.round(x0 + (x1 - x0) * u), y = Math.round(y0 + (y1 - y0) * u + sag * 4 * u * (1 - u));
+      if (SRB.TH.id !== 'christmas') { c.fillStyle = '#5a4c44'; c.fillRect(x, y, 1, 1); if (i % 14 === 7) pendant(c, x, y, 1, k++, t); continue; }
       c.fillStyle = '#1e4d31'; c.fillRect(x, y, 1, 2);
       if (i % 11 !== 5) continue;
       var on = Math.sin(t * 2.2 + k * 1.9 + y0) > -0.35; c.fillStyle = BULB[k++ % 4];
@@ -314,6 +335,17 @@
     if (walkable(E.map, t[0], t[1])) return;
     var a = nearestWalkable(E.map, t[0], t[1]); E.player.x = a[0] * T + 16; E.player.y = a[1] * T + 24; E.path = [];
   };
+  // 학교 벽·복도 벽의 줄 장식: 움직이지 않으므로 테마마다 한 번만 그려 둔다 (크리스마스는 그림에 이미 있음)
+  var facade = null, wallStrip = null, stripFor = '';
+  function strips() {
+    if (stripFor === SRB.TH.id) return; stripFor = SRB.TH.id;
+    facade = document.createElement('canvas'); facade.width = 980; facade.height = 120; var c = facade.getContext('2d');
+    [[0, 620, 2], [684, 962, 2], [0, 252, 86], [380, 620, 86], [740, 962, 86]].forEach(function (r) {
+      var n = Math.round((r[1] - r[0]) / 70), w = (r[1] - r[0]) / n; for (var i = 0; i < n; i++) E.wire(c, Math.round(r[0] + i * w), r[2], Math.round(r[0] + (i + 1) * w), r[2], 7, 1);
+    });
+    wallStrip = document.createElement('canvas'); wallStrip.width = 160; wallStrip.height = 18; c = wallStrip.getContext('2d');
+    for (var j = 0; j < 5; j++) { E.wire(c, j * 32, 0, j * 32 + 32, 0, 2, 1); }
+  }
   function strings(m, t) {                               // 가로등 사이·교실 벽의 전구 줄
     if (m.kind === 'outside') STRING.forEach(function (s) {
       var ya = s[1] * T - 40 - camera.y; if (ya < -40 || ya > cv.height + 20) return;
@@ -327,6 +359,11 @@
     var n = Math.ceil(W / span), k = 0;
     for (var i = 0; i < n; i++) for (var x = 0; x < span; x += size) {
       var u = x / span, yy = Math.round((y + sag * 4 * u * (1 - u)) / size) * size, px = i * span + x;
+      if (SRB.TH.id !== 'christmas') {
+        c.fillStyle = '#6a5a50'; c.fillRect(px, yy, size, Math.max(1, size / 2));
+        if ((x / size) % 12 === 5) pendant(c, px, yy, size, k++, t);
+        continue;
+      }
       c.fillStyle = (x / size) % 2 ? '#1e4d31' : '#2f6b45'; c.fillRect(px, yy, size, size); c.fillRect(px, yy + size, size, size);
       if ((x / size) % 9 === 4) {
         var on = Math.sin(t * 2.2 + k * 1.9) > -0.35; c.fillStyle = BULB[k++ % 4];
@@ -334,6 +371,48 @@
         c.globalAlpha = on ? 1 : 0.55; c.fillRect(px, yy + size * 2, size * 2, size * 3); c.globalAlpha = 1;
       }
     }
+  };
+  // 줄에 다는 것: 전구 · 삼각 깃발 · 태극기 · 청사초롱
+  function pendant(c, x, y, z, k, t) {
+    var th = SRB.TH.cur, col = th.cols[k % th.cols.length], i;
+    if (th.line === 'flag') {
+      var im = U.images[SRB.TH.sheet(SRB.TH.id)];
+      if (k % 2 === 0 && im) { c.imageSmoothingEnabled = z < 2; c.drawImage(im, 132, 4, 20, 14, x - 4 * z, y + z, 10 * z, 7 * z); c.imageSmoothingEnabled = false; return; }
+      c.fillStyle = col; for (i = 0; i < 5; i++) c.fillRect(x - (4 - i) * z, y + (1 + i) * z, (9 - i * 2) * z, z);
+    } else if (th.line === 'lantern') {
+      c.globalAlpha = 0.2; c.fillStyle = '#ffd98a'; c.beginPath(); c.arc(x + z, y + 5 * z, 6 * z, 0, 7); c.fill(); c.globalAlpha = 1;
+      c.fillStyle = '#b5761c'; c.fillRect(x - z, y + z, 4 * z, z); c.fillRect(x - z, y + 8 * z, 4 * z, z);
+      c.fillStyle = '#d8323c'; c.fillRect(x - 2 * z, y + 2 * z, 6 * z, 3 * z); c.fillStyle = '#2a5cae'; c.fillRect(x - 2 * z, y + 5 * z, 6 * z, 3 * z);
+      c.fillStyle = 'rgba(255,255,255,0.3)'; c.fillRect(x - z, y + 2 * z, z, 6 * z); c.fillStyle = '#f3b93c'; c.fillRect(x, y + 9 * z, z, 2 * z);
+    } else if (th.line === 'bulb') {
+      var on = Math.sin(t * 2.2 + k * 1.9) > -0.35; c.fillStyle = col;
+      if (on) { c.globalAlpha = 0.25; c.beginPath(); c.arc(x + z, y + 4 * z, 5 * z, 0, 7); c.fill(); }
+      c.globalAlpha = on ? 1 : 0.6; c.fillRect(x, y + z, 2 * z, 4 * z); c.globalAlpha = 1;
+    } else {
+      c.fillStyle = col; for (i = 0; i < 7; i++) c.fillRect(x - (4 - Math.ceil(i / 2)) * z, y + (1 + i) * z, (9 - Math.ceil(i / 2) * 2) * z, z);
+    }
+  }
+  // 하늘에 떠 있는 것: 달·해·연·비둘기(그림), 불꽃, 풍선. (x, y, w, h)는 그릴 자리
+  E.sky = function (c, x, y, w, h, t, s) {
+    var th = SRB.TH.cur; if (!th) return;
+    var i, j;
+    if (th.fx === 'fireworks') for (i = 0; i < 4; i++) {
+      var u = ((t * 0.45 + i * 0.27) % 1), n = Math.floor(t * 0.45 + i * 0.27), bx = x + w * (i % 2 ? 0.84 + (n * 7 % 5) * 0.02 : 0.08 + (n * 3 % 5) * 0.02), by = y + h * (0.2 + (n * 5 + i * 3) % 4 * 0.07), R = Math.min(w, h) * 0.12 * Math.sqrt(u);
+      c.globalAlpha = Math.max(0, 1 - u * u); c.fillStyle = th.cols[(n + i) % th.cols.length];
+      for (j = 0; j < 18; j++) { var a = j * Math.PI / 9, r = R * (j % 2 ? 1 : 0.6); c.fillRect(Math.round(bx + Math.cos(a) * r), Math.round(by + Math.sin(a) * r + u * u * 14), 2 * s, 2 * s); }
+      c.globalAlpha = 1;
+    }
+    if (th.fx === 'balloons') for (i = 0; i < 7; i++) {
+      var v = (t * 0.035 + i / 7) % 1, px = x + w * (i % 2 ? 0.07 : 0.9) + Math.sin(t * 0.8 + i * 2) * 12 + (i % 3 - 1) * w * 0.03, py = y + h * (1 - v), q = 9 * s;
+      c.globalAlpha = Math.min(1, v * 6, (1 - v) * 6); c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(px, py + q); c.lineTo(px + Math.sin(t + i) * 4, py + q * 3); c.stroke();
+      c.fillStyle = th.cols[i % th.cols.length]; c.beginPath(); c.arc(px, py, q, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,0.55)'; c.fillRect(Math.round(px - q * 0.5), Math.round(py - q * 0.5), 3 * s, 3 * s); c.globalAlpha = 1;
+    }
+    if (th.air) th.air[2].forEach(function (p, k) {
+      var z = Math.max(1, Math.round(th.air[1] * s / 2)), bob = Math.sin(t * 1.1 + k * 2) * 5 * s, moon = SRB.TH.id === 'chuseok';
+      var ax = x + w * p[0] + (moon ? 0 : Math.sin(t * 0.7 + k) * 5), ay = y + h * p[1] + (moon ? 0 : bob);
+      if (moon) { c.globalAlpha = 0.16; c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(ax, ay - 18 * z, 24 * z, 0, 7); c.fill(); c.globalAlpha = 1; }
+      E.decor(c, th.air[0], ax, ay, z);
+    });
   };
   function treeGlow(c, x, y, t) {                        // 큰 트리의 반짝이는 전구와 별빛
     c.globalAlpha = 0.16 + 0.07 * Math.sin(t * 2); c.fillStyle = '#ffd98a';
@@ -348,17 +427,17 @@
   function label(text, x, y, strong) {
     ctx.font = (strong ? 'bold ' : '') + '12px "Malgun Gothic","Apple SD Gothic Neo",sans-serif';
     var w = ctx.measureText(text).width + 10, lx = Math.round(x - camera.x - w / 2), ly = Math.round(y - camera.y);
-    ctx.fillStyle = U.season === 'christmas' ? (strong ? 'rgba(176,31,44,0.95)' : 'rgba(109,16,25,0.88)') : strong ? 'rgba(150,72,58,0.93)' : 'rgba(70,60,82,0.85)'; ctx.fillRect(lx, ly - 13, w, 17);
+    ctx.fillStyle = SRB.TH.cur ? (strong ? SRB.TH.cur.strong : SRB.TH.cur.weak) : strong ? 'rgba(150,72,58,0.93)' : 'rgba(70,60,82,0.85)'; ctx.fillRect(lx, ly - 13, w, 17);
     ctx.fillStyle = '#fff'; ctx.fillText(text, lx + 5, ly);
   }
   // teal room plate above a door (like the real signs in the corridor)
   function sign(text, x, y) {
     ctx.font = 'bold 9px "Malgun Gothic","Apple SD Gothic Neo",sans-serif';
     var w = Math.ceil(ctx.measureText(text).width) + 8, lx = Math.round(x - camera.x - w / 2), ly = Math.round(y - camera.y);
-    var red = U.season === 'christmas';
-    ctx.fillStyle = red ? '#6d1019' : '#0f5f5c'; ctx.fillRect(lx - 1, ly - 1, w + 2, 15);
-    ctx.fillStyle = red ? '#b01f2c' : '#17837f'; ctx.fillRect(lx, ly, w, 13);
-    ctx.fillStyle = red ? '#f3b93c' : '#5fb8b2'; ctx.fillRect(lx, ly, w, 1);
+    var red = SRB.TH.cur;
+    ctx.fillStyle = red ? red.weak : '#0f5f5c'; ctx.fillRect(lx - 1, ly - 1, w + 2, 15);
+    ctx.fillStyle = red ? red.strong : '#17837f'; ctx.fillRect(lx, ly, w, 13);
+    ctx.fillStyle = red ? red.gold : '#5fb8b2'; ctx.fillRect(lx, ly, w, 1);
     ctx.fillStyle = '#fff'; ctx.fillText(text, lx + 4, ly + 10);
   }
   function draw() {
@@ -387,7 +466,11 @@
       var v = n.variant % 35;
       list.push({ y: n.y * T + 24, fn: function () { drawActor(U.images.npcs, (v % 7) * 32, Math.floor(v / 7) * 48, n.x * T + 16, n.y * T + 24); } });
     });
-    var now = performance.now() / 1000, xm = U.season === 'christmas';
+    var now = performance.now() / 1000, xm = !!SRB.TH.cur;
+    if (xm && SRB.TH.id !== 'christmas') {
+      strips();
+      if (m.kind === 'outside') list.push({ y: 49.97 * T, fn: function () { ctx.drawImage(facade, 1612 - camera.x, 1420 - camera.y); } });
+    }
     if (xm) E.decorOf(m).list.forEach(function (d) {
       if (d.x < camera.x - 80 || d.x > camera.x + W + 80 || d.y < camera.y || d.y > camera.y + H + 200) return;
       list.push({ y: d.y - 4, fn: function () { E.decor(ctx, d.n, d.x - camera.x, d.y - camera.y, 1, now); } });
@@ -398,6 +481,12 @@
     } });
     list.sort(function (a, b) { return a.y - b.y; });
     list.forEach(function (it) { if (it.o) drawObject(it.o); else it.fn(); });
+    if (xm && SRB.TH.id !== 'christmas' && m.kind === 'floor') {
+      for (ty = y0; ty < y1; ty++) for (tx = x0; tx < x1; tx++) {
+        var wt = m.tiles[ty * m.width + tx];
+        if (wt === 105 || wt === 106 || wt === 113 || wt === 114) ctx.drawImage(wallStrip, (tx % 5) * T, 0, T, 18, tx * T - camera.x, ty * T + 1 - camera.y, T, 18);
+      }
+    }
     if (xm) strings(m, now);
     signs.forEach(function (o) {
       if (o.x * T > camera.x - 80 && o.x * T < camera.x + W + 80 && o.y * T > camera.y - 20 && o.y * T < camera.y + H) sign(o.sign, o.x * T, o.y * T);
@@ -417,8 +506,8 @@
       if (Math.abs(n.x * T - p.x) < 220 && Math.abs(n.y * T - p.y) < 180) label(n.name, n.x * T + 16, n.y * T - 26);
     });
     if (m.kind === 'outside') weather(W, H);
-    if (U.season === 'christmas') {
-      ctx.fillStyle = m.kind === 'outside' ? 'rgba(255,140,90,0.03)' : 'rgba(255,110,60,0.06)'; ctx.fillRect(0, 0, W, H);
+    if (xm) {
+      if (SRB.TH.id === 'christmas') { ctx.fillStyle = m.kind === 'outside' ? 'rgba(255,140,90,0.03)' : 'rgba(255,110,60,0.06)'; ctx.fillRect(0, 0, W, H); }
       E.lights(ctx, W, 0, 90, 5, 1, performance.now() / 1000);
     }
     if (E.extraDraw) E.extraDraw(ctx, camera);
@@ -438,7 +527,7 @@
         if (!c) continue;
         o.fillStyle = c; o.fillRect(ox + x * s, oy + y * s, Math.ceil(s), Math.ceil(s));
       }
-      if (U.season === 'christmas') E.decorOf(m).list.forEach(function (d) {    // 작은 지도에도 트리 점
+      if (SRB.TH.cur) E.decorOf(m).list.forEach(function (d) {    // 작은 지도에도 트리 점
         if (d.n !== 'tree' && d.n !== 'big') return;
         var r = d.n === 'big' ? 5 : 3; o.fillStyle = '#1f6b3d'; o.fillRect(ox + d.x / T * s - r / 2, oy + d.y / T * s - r, r, r);
         o.fillStyle = '#f3b93c'; o.fillRect(ox + d.x / T * s - 0.5, oy + d.y / T * s - r - 1, 1.5, 1.5);
@@ -464,8 +553,13 @@
     christmas: { n: 70, c: ['#fff', '#fff6ea', '#ffe9c4'], vy: [14, 30], sway: 14, size: [1, 3] }
   };
   var flakes = [], flakeSeason = '', lastW = 0;
+  function fallNow() {                                   // 테마에 정해 둔 꽃잎·색종이가 있으면 그것을 (게임 화면은 배율이 있어 크기 절반)
+    var f = SRB.TH.cur && SRB.TH.cur.fall; if (!f) return FALL[U.season];
+    if (!f.game) f.game = { n: f.n, c: f.c, vy: [f.vy[0] / 2, f.vy[1] / 2], sway: f.sway / 2, size: [2, 3], petal: true };
+    return f.game;
+  }
   function seed(f, W, H, top) {
-    var sp = FALL[U.season];
+    var sp = fallNow();
     f.x = Math.random() * W; f.y = top ? -4 : Math.random() * H;
     f.vy = sp.vy[0] + Math.random() * (sp.vy[1] - sp.vy[0]); f.ph = Math.random() * 6.3;
     f.s = sp.size[0] + Math.floor(Math.random() * (sp.size[1] - sp.size[0] + 1));
@@ -473,7 +567,7 @@
     return f;
   }
   function weather(W, H) {
-    var sp = FALL[U.season]; if (!sp) return;
+    var sp = fallNow(); if (!sp) return;
     var n = Math.min(90, Math.round(sp.n * W * H / 160000));
     if (flakeSeason !== U.season || lastW !== W) { flakes = []; flakeSeason = U.season; lastW = W; }
     while (flakes.length < n) flakes.push(seed({}, W, H, false));
@@ -492,7 +586,7 @@
       f.y += f.vy * dt; f.x += Math.sin(t * 1.3 + f.ph) * sp.sway * dt;
       if (f.y > H + 4 || f.x < -6 || f.x > W + 6) seed(f, W, H, true);
       ctx.fillStyle = f.c;
-      if (U.season === 'winter' || U.season === 'christmas') ctx.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s);
+      if (!sp.petal && (U.season === 'winter' || U.season === 'christmas')) ctx.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s);
       else {                                           // petal / leaf: flips as it falls
         var flip = Math.abs(Math.sin(t * 2.2 + f.ph));
         ctx.fillRect(Math.round(f.x), Math.round(f.y), Math.max(1, Math.round(f.s * 1.5 * flip)), f.s);
@@ -502,7 +596,7 @@
     if (U.season === 'summer') { ctx.fillStyle = 'rgba(255,214,120,0.06)'; ctx.fillRect(0, 0, W, H); }
     else if (U.season === 'winter') { ctx.fillStyle = 'rgba(200,220,255,0.07)'; ctx.fillRect(0, 0, W, H); }
   }
-  E.seasonChanged = function () { miniBase = null; flakes = []; };
+  E.seasonChanged = function () { miniBase = null; flakes = []; stripFor = ''; };
 
   function frame(t) {
     var dt = Math.min(0.05, (t - last) / 1000 || 0); last = t; E.weatherDt = dt;

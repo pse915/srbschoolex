@@ -283,43 +283,39 @@ button.go{border:0;min-height:0;cursor:pointer}
 .pr-bar span{position:relative;display:block;text-align:center;line-height:24px;font-size:13px;font-weight:800}
 .pr-empty{color:#6a6458;margin:12px 0}
 .pr-class.on,.pr-class.on b{color:var(--ink)}
-/* ---------- 크리스마스 테마 (html.xmas, 2026-12-17 ~ 12-31 자동) : 따뜻한 붉은색 + 크림 + 금색 ---------- */
-.xmas{
-  --cream:#fbeee2; --paper:#fffaf1; --ink:#4a1f22; --muted:#86595a;
-  --brick:#b01f2c; --brick-l:#cf3a3f; --brick-d:#7d1420; --canopy:#5a1a22; --vault:#c0563f; --hedge:#2b6a43;
-  --line:#ecd0bd; --shadow:0 6px 18px rgba(96,18,26,0.2);
-}
-.xmas .title-screen{background:#b3222e}
-.xmas .half-play,.xmas .half-play.season-christmas{background:#b3222e;color:#fff6e6;border-right-color:#f3b93c;box-shadow:none}
-.xmas .half-play h1{text-shadow:0 4px 0 #7d1420}
-.xmas .half-play small,.xmas .half-play .note{color:#ffe4d2}
-.xmas .season-line{color:#ffd978}
-.xmas .go-play{background:#f3b93c;color:#6d1019;box-shadow:0 4px 0 #a86a14}
-.xmas .prize-badge{background:#fff6e6;color:#a51b28;border-color:#f3b93c;box-shadow:0 4px 0 #7d1420}
-.xmas .seasons button{opacity:1;background:#fff6e6}
-.xmas .seasons .ss-auto.on{background:#f3b93c;border-color:#ffe3a0;color:#6d1019}
-.xmas .avatars button{border-color:#f3b93c;box-shadow:0 2px 0 #7d1420}
-.xmas .avatars button.on{background:#ffdf95;border-color:#fff6e6}
-.xmas .half-guide{background:#861521;color:#fff6e6}
-.xmas .half-guide small{color:#ffdccb}
-.xmas .go-guide{background:#fff6e6;color:#8c1521}
-.xmas .guide-pin{width:108px;height:108px;padding:20px 32px;border-radius:54px;background:#fff6e6;box-shadow:0 0 0 4px #f3b93c}
-.xmas .admin-btn{background:#fff6e6;color:#7d1420;border-color:#f3b93c}
-.xmas .title-screen>.info-box{top:26px;z-index:4}
-.xmas .weather,.xmas .meal{background:#fff8ec;border-color:#f3b93c}
-.xmas .wx-day,.xmas .ml-kcal{color:#86595a}
-.xmas .seal{background:#b01f2c}
-.xmas #mini{border-color:#f3b93c}
-.xmas .toast{background:rgba(125,20,32,.94)}
-.xmas .modal{background:rgba(70,12,20,.55)}
-.xmas .sheet{border-color:#b01f2c;box-shadow:0 0 0 3px #f3b93c,var(--shadow)}
-.xmas .map-head{background:#b01f2c;border-bottom-color:#f3b93c}
-.xmas .map-head h2,.xmas .lang span.on{color:#fff6e6}
-.xmas .map-head .lang{background:#8c1521;color:#ffe4d2}
-.xmas .map-head button.on,.xmas .map-head button[aria-selected=true]{background:#f3b93c;color:#6d1019}
+/* ---------- 테마 공통 (html.themed): 색은 js/themes.js 가 --t-… 변수로 넣는다 ---------- */
+.themed{--ink:#3f2c30;--muted:#7a6064;--shadow:0 6px 18px rgba(40,20,26,0.2)}
+.themed .title-screen{background:var(--t-left)}
+.themed .half-play,.themed .half-play[class*=season-]{background:var(--t-left);color:#fff6e6;border-right-color:var(--t-gold);box-shadow:none}
+.themed .half-play h1{text-shadow:0 4px 0 var(--t-dark)}
+.themed .half-play small,.themed .half-play .note{color:var(--t-pale)}
+.themed .season-line{color:var(--t-line)}
+.themed .go-play{background:var(--t-gold);color:var(--t-on);box-shadow:0 4px 0 var(--t-goldd)}
+.themed .prize-badge{background:#fff6e6;color:var(--t-left);border-color:var(--t-gold);box-shadow:0 4px 0 var(--t-dark)}
+.themed .seasons button{opacity:1;background:#fff6e6}
+.themed .seasons .ss-auto.on{background:var(--t-gold);border-color:var(--t-sel);color:var(--t-on)}
+.themed .avatars button{border-color:var(--t-gold);box-shadow:0 2px 0 var(--t-dark)}
+.themed .avatars button.on{background:var(--t-sel);border-color:#fff6e6}
+.themed .half-guide{background:var(--t-right);color:#fff6e6}
+.themed .half-guide small{color:var(--t-pale)}
+.themed .go-guide{background:#fff6e6;color:var(--t-right)}
+.themed .guide-pin{width:108px;height:108px;padding:20px 32px;border-radius:54px;background:#fff6e6;box-shadow:0 0 0 4px var(--t-gold)}
+.themed .admin-btn{background:#fff6e6;color:var(--t-dark);border-color:var(--t-gold)}
+.themed .title-screen>.info-box{top:26px;z-index:4}
+.themed .weather,.themed .meal{background:#fff8ec;border-color:var(--t-gold)}
+.themed .wx-day,.themed .ml-kcal{color:var(--muted)}
+.themed .seal{background:var(--t-left)}
+.themed #mini{border-color:var(--t-gold)}
+.themed .toast{background:var(--t-dark)}
+.themed .modal{background:var(--t-veil)}
+.themed .sheet{border-color:var(--t-left);box-shadow:0 0 0 3px var(--t-gold),var(--shadow)}
+.themed .map-head{background:var(--t-left);border-bottom-color:var(--t-gold)}
+.themed .map-head h2,.themed .lang span.on{color:#fff6e6}
+.themed .map-head .lang{background:var(--t-deep);color:var(--t-pale)}
+.themed .map-head button.on,.themed .map-head button[aria-selected=true]{background:var(--t-gold);color:var(--t-on)}
 .map-fx{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
-.xmas .map-stage{background:#b3222e;background:repeating-linear-gradient(45deg,#b3222e 0,#b3222e 26px,#a81d29 26px,#a81d29 52px)}
-.xmas #mapCanvas{box-shadow:0 0 0 5px #f3b93c,0 0 0 9px #7d1420}
-.xmas .ed-head{background:#8c1521}
-@media (max-height:950px) and (min-width:761px) and (min-height:561px){.xmas .half-play .half-in{padding-top:190px}}
-@media (max-height:850px) and (min-width:761px) and (min-height:561px){.xmas .title-scene{height:84px}.xmas .half-play .half-in{padding-bottom:90px}.xmas .half h1{font-size:54px;margin-bottom:18px}}
+.themed .map-stage{background:var(--t-left);background:repeating-linear-gradient(45deg,var(--t-left) 0,var(--t-left) 26px,var(--t-stripe) 26px,var(--t-stripe) 52px)}
+.themed #mapCanvas{box-shadow:0 0 0 5px var(--t-gold),0 0 0 9px var(--t-dark)}
+.themed .ed-head{background:var(--t-deep)}
+@media (max-height:950px) and (min-width:761px) and (min-height:561px){.themed .half-play .half-in{padding-top:190px}}
+@media (max-height:850px) and (min-width:761px) and (min-height:561px){.themed .title-scene{height:84px}.themed .half-play .half-in{padding-bottom:90px}.themed .half h1{font-size:54px;margin-bottom:18px}}

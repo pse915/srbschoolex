@@ -61,10 +61,17 @@
   - 그림 `assets/<이름>-<계절>.png`(28장)는 `tools/build_explore_data.py`가 함께 만듭니다. 고른 계절 그림만 불러옵니다(한 계절 약 360KB).
   - 처음 화면(`js/titlefx.js`): 계절 한 줄(예: "벚꽃이 활짝 핀 봄 교정을 걸어 봐요"), 왼쪽 아래 그 계절 나무와 잔디 풍경이 나옵니다. 화면 전체에 꽃잎·햇살·낙엽·눈이 날리고, 왼쪽 위에 계절 색 띠가 생깁니다. 날리는 층은 누름을 막지 않고, 게임 중에는 멈춥니다.
   - 확인: `tests/season_check.cjs`(스크린샷 `36~42`)
+- **명절·기념일·학교 행사 테마(`js/themes.js`, 그림 `tools/theme_art.py`):**
+  - 삼일절, 광복절, 설날, 추석, 여름방학, 겨울방학, 졸업식, 입학·개학. 그날 앞뒤 10일(`TH.DAYS`) 동안 저절로 바뀝니다.
+  - 기간이 겹치면 더 가까운 날이 먼저, 똑같이 가까우면 다가오는 날이 먼저입니다. 2026년 크리스마스 기간은 12월 31일까지 크리스마스가 먼저입니다.
+  - 설날·추석 날짜는 `LUNAR` 표(2027~2040년)에 있습니다.
+  - 학교 행사는 나이스 학사일정에서 받습니다: `tools/fetch_events.py` → `data/events.json`, `.github/workflows/meal.yml`이 급식과 함께 매일 갱신합니다. 축제·체육대회 등은 테마 없이 남은 날만 첫 화면에 적습니다.
+  - 미리 보기: 주소 끝에 `?theme=samil`(`liberation` `seollal` `chuseok` `summer` `winter` `graduation` `opening` `christmas`).
+  - 확인: `tests/theme_check.cjs`(스크린샷 `58~65`), `tests/test_events.py`
 - **크리스마스 테마(`tools/xmas_art.py`, 2026-12-17~12-31 자동):**
-  - 기간은 `js/util.js`의 `U.XMAS` 두 날짜입니다. 기간 중에는 기기에 저장된 계절보다 먼저 적용되고, 끝나면 새로 고침 없이 원래 계절로 돌아갑니다.
+  - 기간은 `js/util.js`의 `U.XMAS` 두 날짜입니다. 기간 중에는 기기에 저장된 계절보다 먼저 적용되고, 끝나면 새로 고침 없이 다음 테마나 원래 계절로 바뀝니다.
   - 미리 보기: 기간 밖에는 `?season=christmas`.
-  - 화면 색은 `style.css`의 `.xmas`, 트리·전구·산타 모자는 `js/engine.js`에서 그립니다.
+  - 화면 색은 `js/themes.js`의 `christmas`와 `style.css`의 `.themed`, 트리·전구·산타 모자는 `js/engine.js`에서 그립니다.
   - 세워 두는 장식(눈사람·산타·썰매·선물·지팡이 사탕·가로등·작은 트리): 그림은 `xmas-decor.png`, 교정 자리는 `js/engine.js`의 `YARD`, 복도·교실은 문과 사람을 피해 자동으로 놓습니다.
   - 지도 장식은 `js/mapview.js`의 `SCENE`(층별 장면)과 `festive`(둘레 트리·전구·눈)입니다.
   - 확인: `tests/xmas_check.cjs`(모든 지도에서 장식이 길을 막지 않는지 포함, 스크린샷 `53~57`)

@@ -12,7 +12,7 @@ const OUT='docs/screenshots-explore',URL_='http://localhost:8766/';
   await p.goto(URL_+q);await p.waitForFunction(()=>window.__explore);await p.waitForTimeout(700);return p;};
  const S=p=>p.evaluate(()=>[SRB.U.season,document.documentElement.className]);
  let p=await open(1880,893,'2026-12-18T10:00:00','','winter');
- assert.deepEqual(await S(p),['christmas','xmas'],'saved winter choice gives way during the period');
+ assert.deepEqual(await S(p),['christmas','themed th-christmas'],'saved winter choice gives way during the period');
  await p.screenshot({path:OUT+'/53-xmas-title.png'});
  await p.evaluate(()=>{SRB.ST.id='1115';SRB.ST.info=SRB.ST.parse('1115');SRB.G.start()});
  await p.waitForFunction(()=>SRB.E.map&&!SRB.E.paused);await p.waitForTimeout(900);
@@ -43,7 +43,7 @@ const OUT='docs/screenshots-explore',URL_='http://localhost:8766/';
  await p.evaluate(()=>{SRB.G.idle.last=0});await p.waitForFunction(()=>SRB.U.season==='christmas');
  // 켜 둔 채 1월 1일이 되면 새로 고침 없이 예전 계절로
  await p.evaluate(()=>{window.__shift+=14*864e5});await p.waitForFunction(()=>SRB.U.season==='winter');await p.waitForTimeout(200);
- assert.deepEqual(await S(p),['winter','']);assert.match(await p.locator('#seasons [data-season=auto]').innerText(),/자동/);
+ assert.deepEqual(await S(p),['winter','themed th-winter'],'겨울방학(12/31) 테마로 이어진다');assert.match(await p.locator('#seasons [data-season=auto]').innerText(),/겨울방학/);
  for(const [d,s] of [['2026-12-16T23:59:00','winter'],['2026-12-31T23:58:00','christmas'],['2027-01-01T00:01:00','winter']]){p=await open(1280,800,d);assert.equal((await S(p))[0],s,d);
   if(s==='christmas')await p.screenshot({path:process.env.TEMP+'/xs.png'});}
  p=await open(1280,800,'2026-07-01T10:00:00','?season=christmas');assert.equal((await S(p))[0],'christmas','preview address');

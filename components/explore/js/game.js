@@ -12,7 +12,7 @@
     data.places.forEach(function (p) { places[p.id] = p; if (p.game) gamePlaces.push(p); });
     buildAvatars(); buildSeasons();
     U.onSeason = function () { E.seasonChanged(); E.unstick(); MV.redraw(); markSeason(); buildAvatars(); SRB.TF.redraw(); };
-    SRB.TF.init(); SRB.W.init(); SRB.M.init();
+    checkTheme(false); SRB.TF.init(); SRB.W.init(); SRB.M.init();
     U.$('btnAdmin').onclick = function (e) { if (e) e.stopPropagation(); SRB.ED.login(); };
     U.$('btnStart').onclick = G.start;
     U.$('btnTitleMap').onclick = function () { openMap(true); };
@@ -37,13 +37,16 @@
     ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (ev) { document.addEventListener(ev, function () { G.idle.last = Date.now(); }, true); });
     setInterval(checkIdle, 1000);
   };
-  // 날짜가 바뀌어 크리스마스 기간이 시작되거나 끝나면 새로 고침 없이 바꾼다. 기간 중 다른 계절을 골라 두어도 2분 뒤 되돌린다.
-  var xmasWas = null;
+  // 날짜가 바뀌어 테마 기간(명절·기념일·학교 행사)이 시작되거나 끝나면 새로 고침 없이 바꾼다. 기간 중 다른 계절을 골라 두어도 2분 뒤 되돌린다.
+  var themeWas = null, loadedAt = Date.now();
   function checkTheme(idle) {
-    var x = U.isXmas();
-    if (xmasWas === null) xmasWas = x;
-    if (x !== xmasWas) { xmasWas = x; U.setSeason(U.seasonChoice()).then(function () { buildSeasons(); buildAvatars(); }, function () { xmasWas = null; }); }
-    else if (x && idle && U.seasonPick !== U.seasonChoice()) U.setSeason(U.seasonChoice()).then(null, function () {});
+    var p = SRB.TH.pick(), x = p ? p.id : '', now = new Date(), key = x + '|' + now.getDate();
+    if (Math.abs(Date.now() - loadedAt) > 3 * 36e5) { loadedAt = Date.now(); SRB.TH.load(); }      // 학사일정은 3시간마다 다시 확인
+    if (themeWas === null) themeWas = key;
+    if (key !== themeWas) {                              // 날이 바뀌면 '며칠 남음'도 새로 쓴다
+      themeWas = key; U.setSeason(U.seasonPick === 'auto' || (SRB.TH.id || '') !== x ? U.seasonChoice() : U.seasonPick).then(function () { buildSeasons(); buildAvatars(); }, function () { themeWas = null; });
+    }
+    else if (p && idle && U.seasonPick !== U.seasonChoice()) U.setSeason(U.seasonChoice()).then(null, function () {});
   }
   G.checkTheme = checkTheme;
   G.idle = { last: Date.now(), ms: 120000 };
@@ -67,7 +70,7 @@
       var c = U.el('canvas'); c.width = 32; c.height = 48;
       var cx = c.getContext('2d'); cx.imageSmoothingEnabled = false;
       cx.drawImage(U.images.avatars, 0, i * 4 * 48, 32, 48, 0, 0, 32, 48);
-      if (U.season === 'christmas') E.santaHat(cx, U.images.avatars, 0, i * 4 * 48, 0, 0, 0);
+      if (SRB.TH.cur) E.hat(cx, U.images.avatars, 0, i * 4 * 48, 0, 0, 0);
       b.appendChild(c);
       b.onclick = function (e) { if (e) e.stopPropagation(); G.save.avatar = i; U.save(G.save); markAvatar(); };   // choose only; the half starts the game
       box.appendChild(b);
@@ -83,13 +86,14 @@
     var box = U.$('seasons'); box.innerHTML = '';
     ['auto'].concat(U.SEASONS).forEach(function (k) {
       var b = U.el('button', { type: 'button', role: 'radio', 'data-season': k, 'class': 'ss-' + k },
-        k === 'auto' ? U.isXmas() ? '크리스마스' : '자동(' + U.SEASON_KO[U.autoSeason()] + ')' : U.SEASON_KO[k]);
+        k === 'auto' ? SRB.TH.chip() ? SRB.TH.chip() : '자동(' + U.SEASON_KO[U.autoSeason()] + ')' : U.SEASON_KO[k]);
       b.onclick = function (e) { if (e) e.stopPropagation(); pickSeason(k); };
       box.appendChild(b);
     });
     markSeason();
   }
-  function nextSeason() { var l = U.seasonList(); return l[(l.indexOf(U.season) + 1) % l.length]; }
+  function nextSeason() { var l = U.seasonList(); return l[(l.indexOf(SRB.TH.cur && l[0] === 'auto' ? 'auto' : U.season) + 1) % l.length]; }
+  function seasonName(k) { return k === 'auto' ? SRB.TH.chip() : U.SEASON_KO[k]; }
   function pickSeason(k) {
     U.setSeason(k, true).then(null, function () { U.toast('계절 그림을 불러오지 못했어요.'); });
     U.seasonPick = k; markSeason();
@@ -320,7 +324,7 @@
     w.appendChild(U.el('p', null, (SRB.ST.info ? SRB.ST.info.text + ' · ' : '') + '장소 카드 ' + Object.keys(G.save.cards).length + ' / ' + gamePlaces.length + ' · 학번별로 저장돼요.'));
     U.modal('메뉴', w, [
       { label: '찾아가기 제한 시간: ' + (G.save.timer ? '켜짐' : '꺼짐'), keep: true, fn: function () { G.save.timer = !G.save.timer; U.save(G.save); menu(); } },
-      { label: '계절: ' + U.SEASON_KO[U.season] + (U.seasonPick === 'auto' ? '(자동)' : '') + ' → ' + U.SEASON_KO[nextSeason()], keep: true, fn: function () {
+      { label: '계절: ' + (SRB.TH.cur ? SRB.TH.chip() || SRB.TH.cur.ko : U.SEASON_KO[U.season]) + (U.seasonPick === 'auto' ? '(자동)' : '') + ' → ' + seasonName(nextSeason()), keep: true, fn: function () {
         U.setSeason(nextSeason(), true).then(menu);
       } },
       { label: '중앙현관으로 돌아가기', fn: function () { var s = G.data.school.entrance; E.loadMap('school', [s.x, s.y + 2]); } },

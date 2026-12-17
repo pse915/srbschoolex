@@ -17,6 +17,7 @@
     winter: { n: 90, c: ['#ffffff', '#e4eefa', '#cfe0f2'], vy: [35, 80], sway: 22, size: [3, 7] },
     christmas: { n: 80, c: ['#ffffff', '#fff3df', '#ffe2b0'], vy: [30, 70], sway: 24, size: [3, 7] }
   };
+  function fallNow() { return SRB.TH.cur && SRB.TH.cur.fall || FALL[U.season]; }
   var fx, fctx, scene, sctx, flakes = [], flakeSeason = '', last = 0, running = false;
 
   TF.init = function () {
@@ -39,7 +40,7 @@
     if (!sctx) return;
     var s = U.season, W = scene.width, H = scene.height, terr = U.img('terrain'), trees = U.images['trees-' + s];
     var line = U.$('seasonLine');
-    if (line) { line.textContent = LINE[s] || ''; line.className = 'season-line sl-' + s; }
+    if (line) { line.textContent = SRB.TH.titleLine(LINE[s] || ''); line.className = 'season-line sl-' + s; }
     sctx.imageSmoothingEnabled = false; sctx.clearRect(0, 0, W, H);
     var gy = H - 18;                                   // ground top
     if (terr) for (var x = 0; x < W; x += 32) sctx.drawImage(terr, 0, 0, 32, 32, x, gy, 32, 32);
@@ -49,7 +50,7 @@
       var n = Math.ceil(W / step) + 1, off = (W - (n - 1) * step) / 2 - size / 2;
       for (var i = 0; i < n; i++) {
         var kind = i % 3 === 1 ? 1 : 0, sz = size - (i % 2) * 8;
-        if (s === 'christmas' && i % 3 === 2) { SRB.E.decor(sctx, ['santa', 'gifts', 'snowman'][(i - 2) / 3 % 3], Math.round(off + i * step + 27), H - 3, 1); continue; }
+        if (SRB.TH.cur && i % 3 === 2) { SRB.E.decor(sctx, ['santa', 'gifts', 'snowman'][(i - 2) / 3 % 3], Math.round(off + i * step + 27), H - 3, 1); continue; }
         if (s === 'christmas') { sctx.drawImage(trees, (i % 2) * tw, 0, tw, th, Math.round(off + i * step + 4), H - 60, 45, 60); continue; }
         sctx.drawImage(trees, kind * tw, 0, tw, th, Math.round(off + i * step + (size - sz) / 2), H - sz - 4, sz, sz);
       }
@@ -63,6 +64,7 @@
     if (r.height < 480) return;                           // 좁은 화면(위아래 배치)에는 그리지 않음
     var s = w > 560 && r.height > 700 ? 2 : 1, g = y - 14, D = SRB.E.decor, terr = U.img('terrain'), hop = function (k) { return g - Math.max(0, Math.round(Math.sin(t * 4 + k) * 2)) * s; };
     fctx.imageSmoothingEnabled = false;
+    SRB.E.sky(fctx, x, y - r.height + 40, w, r.height - 160, t, s);
     if (terr) for (var i = 0; i < w; i += 64) fctx.drawImage(terr, 0, 0, 32, 32, x + i, y - 36, Math.min(64, w - i), 64);
     var c = x + w / 2, half = w / (2 * s);
     D(fctx, 'sleigh', c - 14 * s, g, s, t); D(fctx, 'santa', c - 78 * s, hop(3), s, t);
@@ -71,7 +73,7 @@
     if (half > 190) { D(fctx, 'tree', x + 52 * s, g, s, t); D(fctx, 'snowman', x + w - 52 * s, g, s, t); }
   }
   function seed(f, W, H, top) {
-    var sp = FALL[U.season];
+    var sp = fallNow();
     f.x = Math.random() * W; f.y = top ? -10 : Math.random() * H;
     f.vy = sp.vy[0] + Math.random() * (sp.vy[1] - sp.vy[0]); f.ph = Math.random() * 6.3;
     f.s = sp.size[0] + Math.random() * (sp.size[1] - sp.size[0]);
@@ -83,11 +85,11 @@
     var title = U.$('title');
     if (title.hidden) { running = false; return; }
     var dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
-    var sp = FALL[U.season], W = fx.width, H = fx.height, now = t / 1000;
+    var sp = fallNow(), W = fx.width, H = fx.height, now = t / 1000;
     fctx.clearRect(0, 0, W, H);
     if (sp) {
       var n = Math.min(120, Math.round(sp.n * W * H / 1000000));
-      if (flakeSeason !== U.season) { flakes = []; flakeSeason = U.season; }
+      if (flakeSeason !== U.season + SRB.TH.id) { flakes = []; flakeSeason = U.season + SRB.TH.id; }
       while (flakes.length < n) flakes.push(seed({}, W, H, false));
       flakes.length = n;
       for (var i = 0; i < flakes.length; i++) {
@@ -105,7 +107,7 @@
         if (f.y > H + 10 || f.x < -12 || f.x > W + 12) seed(f, W, H, true);
         if (U.season === 'christmas') {
           fctx.globalAlpha = 0.85; fctx.beginPath(); fctx.arc(f.x, f.y, f.s / 2, 0, 6.3); fctx.fill();
-        } else if (U.season === 'winter') {
+        } else if (U.season === 'winter' && !(SRB.TH.cur && SRB.TH.cur.fall)) {
           fctx.globalAlpha = 0.9;
           fctx.beginPath(); fctx.arc(f.x, f.y, f.s / 2, 0, 6.3); fctx.fill();
           fctx.strokeStyle = 'rgba(110,145,190,0.45)'; fctx.lineWidth = 1; fctx.stroke();   // visible on the white half too
@@ -117,7 +119,7 @@
         }
       }
       fctx.globalAlpha = 1;
-      if (U.season === 'christmas') { SRB.E.lights(fctx, W, 0, 180, 9, 2, now); parade(W, H, now); }
+      if (SRB.TH.cur) { SRB.E.lights(fctx, W, 0, 180, 9, 2, now); parade(W, H, now); }
     }
     requestAnimationFrame(frame);
   }

@@ -23,8 +23,7 @@
   U.bridge('streamlit:componentReady', { apiVersion: 1 });
   frameHeight();
 
-  var pick = U.seasonChoice();
-  Promise.all([U.getJSON('data/places.json'), U.setSeason(pick), SRB.Q.load()].concat(IMAGES.map(U.loadImage))).then(function (r) {
+  Promise.all([U.getJSON('data/places.json'), SRB.TH.load().then(function () { return U.setSeason(U.seasonChoice()); }), SRB.Q.load()].concat(IMAGES.map(U.loadImage))).then(function (r) {
     data = r[0];
     SRB.ED.applyLocal(data);                                    // 관리자 수정 모드에서 이 기기에 저장한 이름
     SRB.E.init(U.$('world'), U.$('mini'));
