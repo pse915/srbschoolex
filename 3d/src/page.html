@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>서라벌여중 3D 안내도</title>
+<meta name="claude:search" content="서라벌여자중학교 건물을 3D로 둘러보는 터치 안내도. 층을 누르면 위층이 걷히고 교실 배치가 보이며, 방을 누르면 중앙현관에서 가는 길이 표시된다. 전자칠판용 학교 배치도, 캠퍼스 지도, 길찾기 키오스크.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font:18px/1.45 "SamsungOneKorean","Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#2b1a14;background:#a9d3ec;word-break:keep-all;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation}
+button:focus{outline:3px solid #1c6fb0;outline-offset:2px}button:focus:not(:focus-visible){outline:0}
+#stage{position:absolute;left:0;top:0;bottom:0;right:460px;overflow:hidden;background:linear-gradient(#7fb9de,#cfe8f3 70%)}
+#cv{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
+#labels{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;overflow:hidden}
+#labels div{position:absolute;left:0;top:0;white-space:nowrap;text-align:center;font-weight:700;line-height:1.15;will-change:transform}
+.big{background:#2b1a14;color:#fff;border-radius:8px;padding:7px 14px;font-size:19px}
+.rm{font-size:14px;color:#2b1a14;background:rgba(255,255,255,.88);border-radius:5px;padding:2px 3px}
+.rm.nw{white-space:normal!important;word-break:break-all}
+.on{background:#b3261e!important;color:#fff!important;font-size:20px!important;padding:8px 14px!important;z-index:3;white-space:nowrap!important;width:auto!important}
+.me{background:#1c5f9c;color:#fff;border-radius:20px;padding:6px 14px;font-size:17px;z-index:2}
+#title{position:absolute;left:28px;top:22px;pointer-events:none;background:rgba(255,255,255,.86);border-radius:14px;padding:12px 20px}
+h1{font-size:36px;line-height:1.1;margin:0}#title p{margin:6px 0 0;font-size:18px}
+#tools{position:absolute;left:28px;bottom:26px;display:flex}
+#tools button{min-height:56px;padding:0 22px;margin-right:12px;background:#fff;border-radius:28px;font-weight:700}
+#tools button[aria-pressed=true]{background:#1c5f9c;color:#fff}
+#panel{position:absolute;right:0;top:0;bottom:0;width:460px;background:#8f3f2c;color:#fff;display:flex}
+#floors{width:104px;flex:none;padding:22px 0 22px 14px;display:flex;flex-direction:column}
+#floors button{flex:1;max-height:150px;margin-bottom:10px;border-radius:14px 0 0 14px;background:#74301f;font-size:26px;font-weight:800}
+#floors button[aria-pressed=true]{background:#fff8f0;color:#8f3f2c}
+#body{flex:1;min-width:0;background:#fff8f0;color:#2b1a14;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:26px 24px}
+h2{font-size:30px;line-height:1.15;margin:0 0 6px}h3{font-size:18px;margin:24px 0 10px;color:#8f3f2c}
+#body p{margin:0 0 12px}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-gap:10px}
+.g button{min-height:60px;padding:8px 12px;border-radius:12px;background:#f3e1d3;text-align:left;font-weight:700;line-height:1.2}
+.g small{display:block;font-weight:400;font-size:15px;margin-top:2px}
+.g button:active,.back:active{background:#e6c7b2}
+.back{min-height:56px;padding:0 20px;border-radius:28px;background:#f3e1d3;font-weight:700;margin-bottom:20px}
+.seg{display:flex;margin:16px 0;background:#f3e1d3;border-radius:14px;padding:5px}
+.seg button{flex:1;min-height:54px;border-radius:10px;font-weight:700}.seg [aria-pressed=true]{background:#1c5f9c;color:#fff}
+ol{margin:0;padding:0;list-style:none;counter-reset:s}
+li{position:relative;padding:0 0 18px 46px;font-size:20px;counter-increment:s}
+li:before{content:counter(s);position:absolute;left:0;top:-1px;width:32px;height:32px;line-height:32px;border-radius:50%;background:#1c5f9c;color:#fff;text-align:center;font-size:17px;font-weight:700}
+.note{font-size:15px}
+#err{position:absolute;left:28px;right:28px;top:42%;background:#fff;border-radius:14px;padding:20px;font-size:20px}
+@media (max-width:1300px){#stage{right:380px}#panel{width:380px}#floors{width:84px}#body{padding:20px 16px}h1{font-size:28px}.big{font-size:16px}}
+@media (max-aspect-ratio:1/1){#stage{right:0;bottom:44%}#panel{width:auto;left:0;top:56%}h1{font-size:28px}#title{left:16px;top:14px}#tools{left:16px;bottom:14px}}
+@media (max-width:600px){#title p{display:none}h1{font-size:22px}h2{font-size:24px}#tools button{min-height:44px;padding:0 14px;margin-right:8px;font-size:15px}#floors{width:66px;padding-left:8px}#floors button{font-size:18px}.g button{font-size:15px}.big{font-size:13px;padding:4px 8px}.me{font-size:13px}.rm{font-size:11px}li{font-size:17px}}
+</style></head><body>
+<div id="stage"><canvas id="cv"></canvas><div id="labels"></div>
+<div id="title"><h1>서라벌여자중학교 3D 안내도</h1><p>건물이나 층을 누르면 교실 배치가 보입니다</p></div>
+<div id="err" hidden>이 화면에서는 3D를 표시할 수 없습니다. 오른쪽 목록에서 장소를 누르면 가는 길을 글로 안내합니다.</div>
+<div id="tools"><button id="spin" aria-pressed="false">자동 회전</button><button id="home">처음으로</button></div></div>
+<div id="panel"><div id="floors"></div><div id="body"></div></div>
+<script>/*THREE*/</script><script>/*ORBIT*/</script>
+<script>
+/*DATA*/
+</script>
+<script>
+/*APP*/
+</script></body></html>
