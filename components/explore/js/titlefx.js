@@ -83,7 +83,7 @@
   function frame(t) {
     if (!running) return;
     var title = U.$('title');
-    if (title.hidden) { running = false; return; }
+    if (title.hidden || SRB.PV.open) { running = false; return; }      // 홍보영상이 나오는 동안에도 쉰다
     var dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
     var sp = fallNow(), W = fx.width, H = fx.height, now = t / 1000;
     fctx.clearRect(0, 0, W, H);

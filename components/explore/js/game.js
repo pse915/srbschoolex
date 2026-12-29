@@ -12,7 +12,7 @@
     data.places.forEach(function (p) { places[p.id] = p; if (p.game) gamePlaces.push(p); });
     buildAvatars(); buildSeasons();
     U.onSeason = function () { E.seasonChanged(); E.unstick(); MV.redraw(); markSeason(); buildAvatars(); SRB.TF.redraw(); };
-    checkTheme(false); SRB.TF.init(); SRB.W.init(); SRB.M.init();
+    checkTheme(false); SRB.TF.init(); SRB.W.init(); SRB.M.init(); SRB.PV.init();
     U.$('btnAdmin').onclick = function (e) { if (e) e.stopPropagation(); SRB.ED.login(); };
     U.$('btnStart').onclick = G.start;
     U.$('btnTitleMap').onclick = function () { openMap(true); };
@@ -54,6 +54,8 @@
     checkTheme(false);
     if (Date.now() - G.idle.last < G.idle.ms) return;
     if (SRB.ED && SRB.ED.open) return;                 // 선생님이 수정 중일 때는 처음 화면으로 돌리지 않음
+    if (SRB.PV.busy()) return;                         // 홍보영상이 나오는 중
+    if (SRB.PV.open) SRB.PV.close();
     G.idle.last = Date.now(); checkTheme(true);
     if (MV.lang !== 'ko') MV.setLang('ko');            // next visitor starts in Korean
     if (MV.open && MV.standalone) { if (MV.tab !== 0) MV.setTab(0); return; }

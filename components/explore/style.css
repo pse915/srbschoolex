@@ -319,3 +319,23 @@ button.go{border:0;min-height:0;cursor:pointer}
 .themed .ed-head{background:var(--t-deep)}
 @media (max-height:950px) and (min-width:761px) and (min-height:561px){.themed .half-play .half-in{padding-top:190px}}
 @media (max-height:850px) and (min-width:761px) and (min-height:561px){.themed .title-scene{height:84px}.themed .half-play .half-in{padding-bottom:90px}.themed .half h1{font-size:54px;margin-bottom:18px}}
+/* ---------- 학교 홍보영상 (js/promo.js) ---------- */
+.promo-btn{position:absolute;left:75%;bottom:13%;-webkit-transform:translateX(-50%);transform:translateX(-50%);z-index:4;min-height:72px;padding:10px 34px;border-radius:44px;border:4px solid #f3c94e;background:#fff6e6;color:#40355a;font-size:26px;font-weight:800;white-space:nowrap;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.promo-btn:active{-webkit-transform:translate(-50%,3px);transform:translate(-50%,3px);box-shadow:none}
+@media (min-height:1000px) and (min-width:1400px){.promo-btn{min-height:96px;padding:14px 46px;border-radius:56px;font-size:34px}}
+@media (max-width:760px){.promo-btn{min-height:52px;padding:8px 14px;font-size:16px}}
+@media (max-height:640px){.promo-btn{min-height:48px;bottom:9%;font-size:17px;padding:6px 18px}}
+.promo{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;background:#000;color:#fff;-webkit-user-select:none;user-select:none}
+.promo[hidden]{display:none}
+.pv-video,.pv-frame{position:absolute;top:0;left:0;width:100%;height:100%;border:0;background:#000;object-fit:contain}
+.promo.framed .pv-frame{height:calc(100% - 112px)}
+.pv-msg{position:absolute;left:0;right:0;top:42%;margin:0;text-align:center;font-size:30px;font-weight:700;text-shadow:0 2px 8px #000;pointer-events:none}
+.pv-big{position:absolute;left:50%;top:50%;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%);z-index:2;min-height:120px;padding:20px 56px;border-radius:70px;border:0;background:#f3c94e;color:#40355a;font-size:42px;font-weight:800}
+.pv-big:active{-webkit-transform:translate(-50%,-50%) scale(.97);transform:translate(-50%,-50%) scale(.97)}
+.pv-bar{position:absolute;left:0;right:0;bottom:0;padding:14px 12px 18px;text-align:center;background:rgba(0,0,0,.45);-webkit-transition:opacity .3s;transition:opacity .3s}
+.pv-btn{min-height:80px;min-width:150px;margin:0 8px;padding:8px 26px;border-radius:44px;border:3px solid #fff;background:rgba(40,32,58,.9);color:#fff;font-size:26px;font-weight:800;box-shadow:none}
+.pv-btn.on{background:#f3c94e;border-color:#f3c94e;color:#40355a}
+.pv-close{background:#fff;color:#40355a}
+.promo.quiet .pv-bar{opacity:0;pointer-events:none}
+.promo.framed .pv-btn{display:none}.promo.framed .pv-btn.pv-close{display:inline-block}
+@media (max-width:760px){.pv-btn{min-height:52px;min-width:0;margin:3px;padding:6px 14px;font-size:16px}.pv-msg{font-size:20px}.pv-big{font-size:24px;min-height:80px;padding:12px 30px}}

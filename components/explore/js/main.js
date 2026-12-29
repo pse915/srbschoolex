@@ -31,6 +31,7 @@
     SRB.G.init(data);
     booted = true;
     if (mapOnly) openMapOnly();
+    if (/[?&]video\b/.test(location.search)) SRB.PV.show({ loop: true, auto: true });   // 홍보영상만 바로 열어 반복
     if (/[?&]setup\b/.test(location.search)) SRB.P.setup();
     if (/[?&]quiz\b/.test(location.search)) SRB.Q.open();         // 오늘의 퀴즈: 아직 버튼 없음(선생님 확인용 주소)      // 선생님: GitHub 기록 설정
     window.__explore = { data: data, E: SRB.E, MV: SRB.MV, G: SRB.G, U: U };
