@@ -8,10 +8,9 @@ import os
 import re
 import sys
 import urllib.parse
-import urllib.request
 from pathlib import Path
 
-from fetch_meal import ATPT, SCHOOL
+from fetch_meal import ATPT, SCHOOL, NeisDown, get_json
 
 OUT = Path(__file__).resolve().parents[1] / 'components/explore/data/events.json'
 NOTICE = re.compile(r'체육대회|체육한마당|운동회|수학여행|수련|체험학습|발표회|개교기념|종업식|공개의 날')
@@ -24,7 +23,7 @@ def rows(a, b, key):
              'AA_FROM_YMD': a.strftime('%Y%m%d'), 'AA_TO_YMD': b.strftime('%Y%m%d')}
         if key:
             q['KEY'] = key
-        j = json.load(urllib.request.urlopen('https://open.neis.go.kr/hub/SchoolSchedule?' + urllib.parse.urlencode(q), timeout=30))
+        j = get_json('https://open.neis.go.kr/hub/SchoolSchedule?' + urllib.parse.urlencode(q))
         if 'SchoolSchedule' not in j:
             if j.get('RESULT', {}).get('CODE') == 'INFO-200':      # 자료 없음
                 return out
@@ -100,4 +99,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except NeisDown as e:
+        print('::notice::나이스에 접속하지 못해 전에 받은 학사일정을 그대로 둡니다 (%s)' % e)

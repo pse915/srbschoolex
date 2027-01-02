@@ -73,6 +73,7 @@
 ![급식](screenshots-explore/51-title-meal.png)
 
 - GitHub가 매일 한국 시간 5시와 평일 11시에 나이스에서 급식을 받아 `components/explore/data/meal.json`에 저장합니다(`.github/workflows/meal.yml`).
+- 방학처럼 급식이 없는 기간은 정상으로 처리하고, 처음 화면의 급식 칸은 숨깁니다. 나이스에 잠깐 접속이 안 될 때도 전에 받은 급식을 그대로 씁니다. 14일 넘게 한 번도 받지 못했을 때만 실패 메일이 옵니다.
 - **나이스 열쇠 넣는 법:** 열쇠는 코드에 넣지 않고 GitHub 비밀값으로 넣습니다.
   1. https://github.com/pse915/srbschoolex/settings/secrets/actions 를 엽니다.
   2. **New repository secret**을 누릅니다.
